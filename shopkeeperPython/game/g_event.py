@@ -87,6 +87,9 @@ class EventManager:
         self.game_manager = game_manager # Store game_manager instance
         self.todays_events_history: list[str] = []
         self.current_tracking_day: int = -1 # To be updated by GameManager
+        self.daily_event_cycle: list[str] = []
+        self.daily_event_cycle_position: int = 0
+        self.last_triggered_event_name: str | None = None
 
     def reset_daily_event_history(self, game_day: int):
         """Resets the history of events that occurred today."""
@@ -94,8 +97,53 @@ class EventManager:
             # print(f"EventManager: New day ({game_day}). Resetting daily event history. Old day was {self.current_tracking_day}")
             self.todays_events_history = []
             self.current_tracking_day = game_day
+            self.daily_event_cycle = []
+            self.daily_event_cycle_position = 0
+            self.last_triggered_event_name = None
         # else:
             # print(f"EventManager: Same day ({game_day}). Event history count: {len(self.todays_events_history)}")
+
+
+    def _ensure_daily_event_cycle(self, possible_events: list[Event]):
+        """Ensure we have a shuffled cycle of events for the current day."""
+        available_names = {event.name for event in possible_events}
+
+        if not self.daily_event_cycle:
+            cycle_names: set[str] = set()
+            if self.game_manager and hasattr(self.game_manager, 'skill_check_events'):
+                cycle_names.update(ev.name for ev in getattr(self.game_manager, 'skill_check_events', []) if ev)
+            cycle_names.update(available_names)
+            self.daily_event_cycle = list(cycle_names)
+            random.shuffle(self.daily_event_cycle)
+            self.daily_event_cycle_position = 0
+        else:
+            missing_names = [name for name in available_names if name not in self.daily_event_cycle]
+            if missing_names:
+                self.daily_event_cycle.extend(missing_names)
+                random.shuffle(self.daily_event_cycle)
+                self.daily_event_cycle_position = 0
+
+
+    def _pick_event_from_cycle(self, unseen_events: list[Event], possible_events: list[Event]) -> Event | None:
+        """Select the next unseen event following the shuffled daily cycle order."""
+        if not unseen_events or not self.daily_event_cycle:
+            return None
+
+        unseen_names = {event.name for event in unseen_events}
+        available_names = {event.name for event in possible_events}
+        cycle_length = len(self.daily_event_cycle)
+
+        checked = 0
+        while checked < cycle_length:
+            candidate_name = self.daily_event_cycle[self.daily_event_cycle_position]
+            self.daily_event_cycle_position = (self.daily_event_cycle_position + 1) % cycle_length
+            if candidate_name in unseen_names and candidate_name in available_names:
+                for event in unseen_events:
+                    if event.name == candidate_name:
+                        return event
+            checked += 1
+
+        return None
 
 
     def trigger_random_event(self, possible_events: list[Event]) -> str | None: # Return event name or None
@@ -118,16 +166,31 @@ class EventManager:
             else:
                 unseen_today_events.append(event)
 
+        self._ensure_daily_event_cycle(possible_events)
+
         selected_event = None
         if unseen_today_events:
-            # Prefer unseen events
-            selected_event = random.choice(unseen_today_events)
+            candidate_from_cycle = self._pick_event_from_cycle(unseen_today_events, possible_events)
+            if candidate_from_cycle:
+                selected_event = candidate_from_cycle
+            else:
+                candidate_pool = unseen_today_events
+                if self.last_triggered_event_name and len(candidate_pool) > 1:
+                    filtered_candidates = [ev for ev in candidate_pool if ev.name != self.last_triggered_event_name]
+                    if filtered_candidates:
+                        candidate_pool = filtered_candidates
+                selected_event = random.choice(candidate_pool)
             # print(f"DEBUG: Selected from unseen events. Pool size: {len(unseen_today_events)}")
         elif seen_today_events:
             # If all possible events have been seen today, choose from them
             # This still allows events if the pool is small and all have occurred
             self.game_manager._print("EventManager: All available events for this trigger have already occurred today. Repeating an event.")
-            selected_event = random.choice(seen_today_events)
+            fallback_pool = seen_today_events
+            if self.last_triggered_event_name and len(fallback_pool) > 1:
+                filtered_fallback = [ev for ev in fallback_pool if ev.name != self.last_triggered_event_name]
+                if filtered_fallback:
+                    fallback_pool = filtered_fallback
+            selected_event = random.choice(fallback_pool)
             # print(f"DEBUG: Selected from seen_today_events as fallback. Pool size: {len(seen_today_events)}")
         else:
             # This case should ideally not be reached if possible_events was not empty.
@@ -139,6 +202,7 @@ class EventManager:
         self.game_manager._print(f"EventManager: Triggering event: {selected_event.name}")
         self.resolve_event(selected_event)
         self.todays_events_history.append(selected_event.name)
+        self.last_triggered_event_name = selected_event.name
         # print(f"DEBUG: Added {selected_event.name} to todays_events_history. History size: {len(self.todays_events_history)}")
         return selected_event.name # Return the name of the triggered event
 
@@ -1009,6 +1073,125 @@ GAME_EVENTS.extend([
     event_pilgrims_request,
     event_dropped_pouch,
     event_suspicious_onlooker
+])
+
+event_midnight_delivery = Event.from_dict({
+    "name": "Midnight Delivery Mix-up",
+    "description": "A courier arrives after dark with a sealed crate they insist belongs to you.",
+    "min_level": 1,
+    "dc_scaling_factor": 0.15,
+    "skill_check_options": [
+        {
+            "choice_text": "Inspect the crate before signing (INVESTIGATION DC 12).",
+            "skill": "Investigation",
+            "base_dc": 12,
+            "success_outcome_key": "inspect_crate_success",
+            "failure_outcome_key": "inspect_crate_failure"
+        },
+        {
+            "choice_text": "Trust the courier and accept it sight unseen.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "accept_unseen",
+            "failure_outcome_key": "accept_unseen"
+        },
+        {
+            "choice_text": "Politely refuse the delivery unless they provide paperwork (PERSUASION DC 11).",
+            "skill": "Persuasion",
+            "base_dc": 11,
+            "success_outcome_key": "refuse_persuasion_success",
+            "failure_outcome_key": "refuse_persuasion_failure"
+        }
+    ],
+    "outcomes": {
+        "inspect_crate_success": {"message": "You spot the wrong destination sigil and redirect the courier, saving face with a neighboring guild.", "effects": {"character_xp_gain": 12, "reputation_gain": 2}},
+        "inspect_crate_failure": {"message": "You open the crate only to find spoiled fish. The smell lingers in your shop.", "effects": {"character_xp_gain": 4, "shop_penalty": "fishy_odor_1hr"}},
+        "accept_unseen": {"message": "You sign for the crate. Inside is a bundle of generic supplies you can resell for a small profit.", "effects": {"character_xp_gain": 6, "item_reward": {"name": "Assorted Trade Goods", "quantity": 1, "description": "Ropes, candles, and other basics.", "base_value": 15, "item_type": "supply", "quality": "Common"}}},
+        "refuse_persuasion_success": {"message": "The courier apologizes and promises to double-check ledgers next time. They offer a voucher for your trouble.", "effects": {"character_xp_gain": 10, "item_reward": {"name": "Courier Favor Token", "quantity": 1, "description": "Redeemable for discounted deliveries.", "base_value": 10, "item_type": "misc", "quality": "Uncommon"}}},
+        "refuse_persuasion_failure": {"message": "The courier storms off muttering about ungrateful merchants. Word may spread of your stubbornness.", "effects": {"character_xp_gain": 3, "reputation_loss": 1}}
+    }
+})
+
+event_runaway_familiar = Event.from_dict({
+    "name": "Runaway Familiar",
+    "description": "A frantic apprentice wizard begs you to help catch their invisible familiar before it wrecks your shelves.",
+    "min_level": 2,
+    "dc_scaling_factor": 0.2,
+    "skill_check_options": [
+        {
+            "choice_text": "Try to sense the creature's movements (ARCANA DC 13).",
+            "skill": "Arcana",
+            "base_dc": 13,
+            "success_outcome_key": "sense_familiar_success",
+            "failure_outcome_key": "sense_familiar_failure"
+        },
+        {
+            "choice_text": "Set up a quick trap with scraps and twine (SLEIGHT OF HAND DC 12).",
+            "skill": "Sleight of Hand",
+            "base_dc": 12,
+            "success_outcome_key": "trap_familiar_success",
+            "failure_outcome_key": "trap_familiar_failure"
+        },
+        {
+            "choice_text": "Calm the apprentice and convince them to handle it (PERSUASION DC 11).",
+            "skill": "Persuasion",
+            "base_dc": 11,
+            "success_outcome_key": "coach_apprentice_success",
+            "failure_outcome_key": "coach_apprentice_failure"
+        }
+    ],
+    "outcomes": {
+        "sense_familiar_success": {"message": "You detect the familiar's magical trail and coax it into a jar. The apprentice rewards you.", "effects": {"character_xp_gain": 18, "item_reward": {"name": "Pocket Starlight", "quantity": 1, "description": "A mote of harmless glow stored for later.", "base_value": 25, "item_type": "ingredient", "quality": "Uncommon"}}},
+        "sense_familiar_failure": {"message": "The familiar slips past your grasp, shattering a display of glassware.", "effects": {"character_xp_gain": 6, "item_loss": {"name": "Glassware Set", "quantity": 1, "value_max": 20}}},
+        "trap_familiar_success": {"message": "Your improvised snare works! The grateful apprentice pays for the damages and more.", "effects": {"character_xp_gain": 16, "gold_change": 18}},
+        "trap_familiar_failure": {"message": "Your trap springs early, tangling a shelf of cloth goods instead.", "effects": {"character_xp_gain": 6, "gold_change": -8}},
+        "coach_apprentice_success": {"message": "With your guidance the apprentice whistles and the familiar returns sheepishly.", "effects": {"character_xp_gain": 12, "reputation_gain": 2}},
+        "coach_apprentice_failure": {"message": "Your pep talk falters and the apprentice panics, leaving you to clean the mess.", "effects": {"character_xp_gain": 5, "shop_penalty": "shelf_disarray_1hr"}}
+    }
+})
+
+event_masquerade_invitation = Event.from_dict({
+    "name": "Masquerade Invitation",
+    "description": "An ornate envelope arrives inviting you to provide wares for a noble masquerade this evening.",
+    "min_level": 3,
+    "dc_scaling_factor": 0.25,
+    "skill_check_options": [
+        {
+            "choice_text": "Craft a dazzling centerpiece item (PERFORMANCE DC 14).",
+            "skill": "Performance",
+            "base_dc": 14,
+            "success_outcome_key": "centerpiece_success",
+            "failure_outcome_key": "centerpiece_failure"
+        },
+        {
+            "choice_text": "Research current noble trends before replying (HISTORY DC 13).",
+            "skill": "History",
+            "base_dc": 13,
+            "success_outcome_key": "trend_research_success",
+            "failure_outcome_key": "trend_research_failure"
+        },
+        {
+            "choice_text": "Decline politely; you have enough on your plate.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "decline_invitation",
+            "failure_outcome_key": "decline_invitation"
+        }
+    ],
+    "outcomes": {
+        "centerpiece_success": {"message": "Your crafted showpiece becomes the talk of the masquerade, and nobles place orders for more.", "effects": {"character_xp_gain": 22, "gold_change": 35, "reputation_gain": 4}},
+        "centerpiece_failure": {"message": "The item fails to impress, and rumors of your rushed craftsmanship spread.", "effects": {"character_xp_gain": 8, "reputation_loss": 3}},
+        "trend_research_success": {"message": "You identify exactly what the nobles want and send a tailored catalogue ahead of time.", "effects": {"character_xp_gain": 18, "item_reward": {"name": "Noble Contact Card", "quantity": 1, "description": "An influential patron eager to buy more.", "base_value": 30, "item_type": "misc", "quality": "Rare"}}},
+        "trend_research_failure": {"message": "Your research leads you astray, and you invest in materials no one wants.", "effects": {"character_xp_gain": 7, "gold_change": -12}},
+        "decline_invitation": {"message": "You send a courteous decline. The nobles respect your honesty, though you miss the opportunity.", "effects": {"character_xp_gain": 5}}
+    }
+})
+
+
+GAME_EVENTS.extend([
+    event_midnight_delivery,
+    event_runaway_familiar,
+    event_masquerade_invitation
 ])
 
 
