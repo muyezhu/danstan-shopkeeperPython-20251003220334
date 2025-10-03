@@ -1158,12 +1158,21 @@ class GameManager:
             event_to_process_name = None
 
             if skill_for_action and random.random() < self.SKILL_EVENT_CHANCE_PER_HOUR:
-                possible_skill_events = [ev for ev in self.skill_check_events if any(choice.get('skill') == skill_for_action for choice in ev.skill_check_options)]
+                possible_skill_events = [
+                    ev for ev in self.skill_check_events
+                    if ev.min_level <= self.character.level and any(
+                        choice.get('skill') == skill_for_action
+                        for choice in ev.skill_check_options
+                    )
+                ]
                 if possible_skill_events:
                     event_to_process_name = self.event_manager.trigger_random_event(possible_events=possible_skill_events)
 
             if not event_to_process_name and action_allows_generic_event and random.random() < self.BASE_EVENT_CHANCE_PER_HOUR:
-                possible_generic_events = [ev for ev in self.skill_check_events if ev.event_type == "generic"]
+                possible_generic_events = [
+                    ev for ev in self.skill_check_events
+                    if ev.min_level <= self.character.level and ev.event_type == "generic"
+                ]
                 if possible_generic_events:
                     event_to_process_name = self.event_manager.trigger_random_event(possible_events=possible_generic_events)
 
@@ -1192,9 +1201,9 @@ class GameManager:
                 npc_buy_chance_bonus_from_reputation = self.shop.reputation * current_reputation_buy_chance_multiplier
                 capped_bonus = min(npc_buy_chance_bonus_from_reputation, current_max_npc_buy_chance_bonus)
                 final_npc_buy_chance = current_base_npc_buy_chance + capped_bonus + self.shop.temporary_customer_boost
-                self.shop.temporary_customer_boost = 0 # Reset boost
-
+                
                 if random.random() < final_npc_buy_chance:
+                    self.shop.temporary_customer_boost = 0 # Reset boost after it has been used for a chance
                     eligible_items_for_npc_purchase = [item for item in self.shop.inventory if item.item_type not in ["quest_item", "special_currency"] and item.quantity > 0]
                     if not eligible_items_for_npc_purchase:
                         self._print(f"  DEBUG: No eligible items in shop for NPC purchase attempt.")

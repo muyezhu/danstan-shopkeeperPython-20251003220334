@@ -438,578 +438,321 @@ class EventManager:
             "roll_data": final_roll_data if 'final_roll_data' in locals() else {"status": "no_roll_data_captured"}
         }
 
-# --- New Skill Check Event Definitions ---
-event_suspicious_traveler = Event.from_dict({
-    "name": "Suspicious Traveler",
-    "description": "A nervous-looking traveler offers you a dusty old map for a small price. They claim it leads to a hidden treasure.",
-    "min_level": 2,
-    "dc_scaling_factor": 0.5,
-    "skill_check_options": [
-        {
-            "choice_text": "Buy the map for 20 gold (INSIGHT DC 12 to sense deception).",
-            "skill": "Insight",
-            "base_dc": 12,
-            "success_outcome_key": "buy_map_insight_success", # Good map
-            "failure_outcome_key": "buy_map_insight_failure"  # Bad map
-        },
-        {
-            "choice_text": "Try to haggle for a lower price (PERSUASION DC 14).",
-            "skill": "Persuasion",
-            "base_dc": 14,
-            "success_outcome_key": "haggle_success", # Cheaper map
-            "failure_outcome_key": "haggle_failure"  # Traveler walks off
-        },
-        {
-            "choice_text": "Politely decline the offer.",
-            "skill": None, # No skill check needed
-            "base_dc": 0,
-            "success_outcome_key": "decline_offer",
-            "failure_outcome_key": "decline_offer" # Same outcome
-        }
-    ],
-    "outcomes": {
-        "buy_map_insight_success": {"message": "The map seems genuine! You pay 20 gold. It reveals a nearby hidden cache.", "effects": {"gold_change": -20, "character_xp_gain": 15, "item_reward": {"name": "Genuine Treasure Map", "quantity": 1, "description": "A map leading to a small treasure.", "base_value": 50, "item_type": "misc", "quality": "Uncommon"}}},
-        "buy_map_insight_failure": {"message": "You pay 20 gold, but the map turns out to be a child's drawing.", "effects": {"gold_change": -20, "character_xp_gain": 5, "item_reward": {"name": "Fake Map", "quantity": 1, "description": "A worthless drawing.", "base_value": 0, "item_type": "trash", "quality": "Poor"}}},
-        "haggle_success": {"message": "You manage to get the map for only 10 gold! It seems real.", "effects": {"gold_change": -10, "character_xp_gain": 20, "item_reward": {"name": "Genuine Treasure Map", "quantity": 1, "description": "A map leading to a small treasure.", "base_value": 50, "item_type": "misc", "quality": "Uncommon"}}},
-        "haggle_failure": {"message": "The traveler scoffs at your offer and walks away.", "effects": {"character_xp_gain": 5}},
-        "decline_offer": {"message": "You decline. The traveler shrugs and moves on.", "effects": {"character_xp_gain": 2}}
-    }
-})
-
-event_ruined_shrine = Event.from_dict({
-    "name": "Ruined Shrine",
-    "description": "You stumble upon a small, overgrown shrine. It looks like it might collapse, but something glints within.",
-    "min_level": 3,
-    "dc_scaling_factor": 0.25,
-    "skill_check_options": [
-        {
-            "choice_text": "Carefully search the shrine (INVESTIGATION DC 13).",
-            "skill": "Investigation",
-            "base_dc": 13,
-            "item_requirement": {"name": "Lens of Detection", "effect": "dc_reduction", "value": 3},
-            "success_outcome_key": "search_shrine_success",
-            "failure_outcome_key": "search_shrine_failure"
-        },
-        {
-            "choice_text": "Try to clear the debris with brute force (ATHLETICS DC 15).",
-            "skill": "Athletics",
-            "base_dc": 15,
-            "success_outcome_key": "force_shrine_success",
-            "failure_outcome_key": "force_shrine_failure_injury"
-        },
-        {
-            "choice_text": "Leave it alone, it looks too unstable.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "leave_shrine",
-            "failure_outcome_key": "leave_shrine"
-        }
-    ],
-    "outcomes": {
-        "search_shrine_success": {"message": "Your careful search reveals a small, tarnished silver locket.", "effects": {"character_xp_gain": 25, "item_reward": {"name": "Silver Locket", "quantity": 1, "description": "An old silver locket.", "base_value": 60, "item_type": "jewelry", "quality": "Uncommon"}}},
-        "search_shrine_failure": {"message": "You find nothing but dust and crumbling stones.", "effects": {"character_xp_gain": 5}},
-        "force_shrine_success": {"message": "You manage to move some heavy stones and find a sturdy iron lockbox!", "effects": {"character_xp_gain": 20, "item_reward": {"name": "Iron Lockbox (Locked)", "quantity": 1, "description": "A heavy, locked box. Might contain valuables.", "base_value": 10, "item_type": "container", "quality": "Common"}}},
-        "force_shrine_failure_injury": {"message": "As you heave a rock, the shrine shifts and a stone falls on your foot! Ouch.", "effects": {"character_xp_gain": 5, "hp_loss": 3}}, # Assuming hp_loss is an effect type character handles
-        "leave_shrine": {"message": "You decide not to risk it and leave the shrine undisturbed.", "effects": {"character_xp_gain": 2}}
-    }
-})
-
-event_merchant_distress = Event.from_dict({
-    "name": "Merchant in Distress",
-    "description": "You hear a cry for help! A merchant's cart is stuck in the mud, and shadowy figures lurk nearby.",
-    "min_level": 1,
-    "dc_scaling_factor": 0.0, # No scaling for this one, it's an early event
-    "skill_check_options": [
-        {
-            "choice_text": "Attempt to scare off the figures with a warning shout (INTIMIDATION DC 10).",
-            "skill": "Intimidation",
-            "base_dc": 10,
-            "item_requirement": {"name": "Guard Dog Whistle", "effect": "auto_success"}, # Whistle summons a "visual" deterrent
-            "success_outcome_key": "scare_success",
-            "failure_outcome_key": "scare_failure"
-        },
-        {
-            "choice_text": "Help the merchant pull the cart free (ATHLETICS DC 12).",
-            "skill": "Athletics",
-            "base_dc": 12,
-            "success_outcome_key": "help_cart_success",
-            "failure_outcome_key": "help_cart_failure"
-        }
-    ],
-    "outcomes": {
-        "scare_success": {"message": "Your shout, (perhaps aided by the whistle!), makes the figures scatter! The merchant is grateful.", "effects": {"character_xp_gain": 15, "gold_change": 25, "reputation_gain": 5}}, # Assuming reputation_gain is a valid effect
-        "scare_failure": {"message": "The figures are undeterred and rob the merchant. You managed to stay out of it.", "effects": {"character_xp_gain": 5}},
-        "help_cart_success": {"message": "You help the merchant free the cart. They thank you profusely and give you a small reward.", "effects": {"character_xp_gain": 20, "item_reward": {"name": "Bottle of Fine Wine", "quantity": 1, "description": "A surprisingly good wine.", "base_value": 20, "item_type": "luxury_good", "quality": "Uncommon"}}},
-        "help_cart_failure": {"message": "Despite your efforts, the cart remains stuck. The merchant is disappointed.", "effects": {"character_xp_gain": 10}}
-    }
-})
-
+# --- Event Definitions ---
 GAME_EVENTS = [
-    event_suspicious_traveler,
-    event_ruined_shrine,
-    event_merchant_distress
+    Event.from_dict({
+        "name": "Suspicious Traveler",
+        "description": "A nervous-looking traveler offers you a dusty old map for a small price. They claim it leads to a hidden treasure.",
+        "min_level": 2,
+        "dc_scaling_factor": 0.5,
+        "skill_check_options": [
+            {
+                "choice_text": "Buy the map for 20 gold (INSIGHT DC 12 to sense deception).",
+                "skill": "Insight",
+                "base_dc": 12,
+                "success_outcome_key": "buy_map_insight_success",
+                "failure_outcome_key": "buy_map_insight_failure"
+            },
+            {
+                "choice_text": "Try to haggle for a lower price (PERSUASION DC 14).",
+                "skill": "Persuasion",
+                "base_dc": 14,
+                "success_outcome_key": "haggle_success",
+                "failure_outcome_key": "haggle_failure"
+            },
+            {
+                "choice_text": "Politely decline the offer.",
+                "skill": None,
+                "base_dc": 0,
+                "success_outcome_key": "decline_offer",
+                "failure_outcome_key": "decline_offer"
+            }
+        ],
+        "outcomes": {
+            "buy_map_insight_success": {"message": "The map seems genuine! You pay 20 gold. It reveals a nearby hidden cache.", "effects": {"gold_change": -20, "character_xp_gain": 15, "item_reward": {"name": "Genuine Treasure Map", "quantity": 1, "description": "A map leading to a small treasure.", "base_value": 50, "item_type": "misc", "quality": "Uncommon"}}},
+            "buy_map_insight_failure": {"message": "You pay 20 gold, but the map turns out to be a child's drawing.", "effects": {"gold_change": -20, "character_xp_gain": 5, "item_reward": {"name": "Fake Map", "quantity": 1, "description": "A worthless drawing.", "base_value": 0, "item_type": "trash", "quality": "Poor"}}},
+            "haggle_success": {"message": "You manage to get the map for only 10 gold! It seems real.", "effects": {"gold_change": -10, "character_xp_gain": 20, "item_reward": {"name": "Genuine Treasure Map", "quantity": 1, "description": "A map leading to a small treasure.", "base_value": 50, "item_type": "misc", "quality": "Uncommon"}}},
+            "haggle_failure": {"message": "The traveler scoffs at your offer and walks away.", "effects": {"character_xp_gain": 5}},
+            "decline_offer": {"message": "You decline. The traveler shrugs and moves on.", "effects": {"character_xp_gain": 2}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Ruined Shrine",
+        "description": "You stumble upon a small, overgrown shrine. It looks like it might collapse, but something glints within.",
+        "min_level": 3,
+        "dc_scaling_factor": 0.25,
+        "skill_check_options": [
+            {
+                "choice_text": "Carefully search the shrine (INVESTIGATION DC 13).",
+                "skill": "Investigation",
+                "base_dc": 13,
+                "item_requirement": {"name": "Lens of Detection", "effect": "dc_reduction", "value": 3},
+                "success_outcome_key": "search_shrine_success",
+                "failure_outcome_key": "search_shrine_failure"
+            },
+            {
+                "choice_text": "Try to clear the debris with brute force (ATHLETICS DC 15).",
+                "skill": "Athletics",
+                "base_dc": 15,
+                "success_outcome_key": "force_shrine_success",
+                "failure_outcome_key": "force_shrine_failure_injury"
+            },
+            {
+                "choice_text": "Leave it alone, it looks too unstable.",
+                "skill": None,
+                "base_dc": 0,
+                "success_outcome_key": "leave_shrine",
+                "failure_outcome_key": "leave_shrine"
+            }
+        ],
+        "outcomes": {
+            "search_shrine_success": {"message": "Your careful search reveals a small, tarnished silver locket.", "effects": {"character_xp_gain": 25, "item_reward": {"name": "Silver Locket", "quantity": 1, "description": "An old silver locket.", "base_value": 60, "item_type": "jewelry", "quality": "Uncommon"}}},
+            "search_shrine_failure": {"message": "You find nothing but dust and crumbling stones.", "effects": {"character_xp_gain": 5}},
+            "force_shrine_success": {"message": "You manage to move some heavy stones and find a sturdy iron lockbox!", "effects": {"character_xp_gain": 20, "item_reward": {"name": "Iron Lockbox (Locked)", "quantity": 1, "description": "A heavy, locked box. Might contain valuables.", "base_value": 10, "item_type": "container", "quality": "Common"}}},
+            "force_shrine_failure_injury": {"message": "As you heave a rock, the shrine shifts and a stone falls on your foot! Ouch.", "effects": {"character_xp_gain": 5, "hp_loss": 3}},
+            "leave_shrine": {"message": "You decide not to risk it and leave the shrine undisturbed.", "effects": {"character_xp_gain": 2}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Merchant in Distress",
+        "description": "You hear a cry for help! A merchant's cart is stuck in the mud, and shadowy figures lurk nearby.",
+        "min_level": 1,
+        "dc_scaling_factor": 0.0,
+        "skill_check_options": [
+            {
+                "choice_text": "Attempt to scare off the figures with a warning shout (INTIMIDATION DC 10).",
+                "skill": "Intimidation",
+                "base_dc": 10,
+                "item_requirement": {"name": "Guard Dog Whistle", "effect": "auto_success"},
+                "success_outcome_key": "scare_success",
+                "failure_outcome_key": "scare_failure"
+            },
+            {
+                "choice_text": "Help the merchant pull the cart free (ATHLETICS DC 12).",
+                "skill": "Athletics",
+                "base_dc": 12,
+                "success_outcome_key": "help_cart_success",
+                "failure_outcome_key": "help_cart_failure"
+            }
+        ],
+        "outcomes": {
+            "scare_success": {"message": "Your shout, (perhaps aided by the whistle!), makes the figures scatter! The merchant is grateful.", "effects": {"character_xp_gain": 15, "gold_change": 25, "reputation_gain": 5}},
+            "scare_failure": {"message": "The figures are undeterred and rob the merchant. You managed to stay out of it.", "effects": {"character_xp_gain": 5}},
+            "help_cart_success": {"message": "You help the merchant free the cart. They thank you profusely and give you a small reward.", "effects": {"character_xp_gain": 20, "item_reward": {"name": "Bottle of Fine Wine", "quantity": 1, "description": "A surprisingly good wine.", "base_value": 20, "item_type": "luxury_good", "quality": "Uncommon"}}},
+            "help_cart_failure": {"message": "Despite your efforts, the cart remains stuck. The merchant is disappointed.", "effects": {"character_xp_gain": 10}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Mysterious Odor",
+        "description": "A strange, pungent odor wafts through your shop. What could it be?",
+        "min_level": 1,
+        "dc_scaling_factor": 0.2,
+        "skill_check_options": [
+            {"choice_text": "Investigate the source thoroughly (INVESTIGATION DC 11).", "skill": "Investigation", "base_dc": 11, "success_outcome_key": "investigate_odor_success", "failure_outcome_key": "investigate_odor_failure"},
+            {"choice_text": "Assume it's a pest and try to track it (SURVIVAL DC 13).", "skill": "Survival", "base_dc": 13, "success_outcome_key": "track_pest_success", "failure_outcome_key": "track_pest_failure"},
+            {"choice_text": "It smells chemical... try to neutralize it (ALCHEMY DC 14 - requires Alchemist's Supplies).", "skill": "Arcana", "base_dc": 14, "item_requirement": {"name": "Alchemist's Supplies", "effect": "enable_choice_or_auto_fail"}, "success_outcome_key": "neutralize_chemical_success", "failure_outcome_key": "neutralize_chemical_failure"},
+            {"choice_text": "Ignore it and hope it goes away.", "skill": None, "base_dc": 0, "success_outcome_key": "ignore_odor", "failure_outcome_key": "ignore_odor"}
+        ],
+        "outcomes": {
+            "investigate_odor_success": {"message": "You trace the smell to a rotten piece of fruit hidden by a previous customer. Easily disposed of.", "effects": {"character_xp_gain": 10}},
+            "investigate_odor_failure": {"message": "You can't pinpoint the source, and the smell lingers, deterring a customer.", "effects": {"character_xp_gain": 2, "gold_change": -5}},
+            "track_pest_success": {"message": "You find a scared skunk hiding in a crate! You carefully guide it out.", "effects": {"character_xp_gain": 15, "item_reward": {"name": "Skunk Musk Gland (Sealed)", "quantity": 1, "description": "Potent, if handled correctly.", "base_value": 20, "item_type": "ingredient", "quality": "Uncommon"}}},
+            "track_pest_failure": {"message": "Whatever it was, it eludes you, but not before spraying near your entrance. Customers avoid your shop for an hour.", "effects": {"character_xp_gain": 5, "shop_penalty": "minor_customer_deterrent_1hr"}},
+            "neutralize_chemical_success": {"message": "With your alchemical knowledge, you identify and neutralize a spilled potion sample. All clear!", "effects": {"character_xp_gain": 20}},
+            "neutralize_chemical_failure": {"message": "Your attempt to neutralize the smell backfires, creating a harmless but even fouler odor. Some goods are slightly damaged.", "effects": {"character_xp_gain": 5, "item_loss": {"name": "Random Low-Value Goods", "quantity":1, "value_max": 10}}},
+            "ignore_odor": {"message": "You ignore the smell. Eventually, it fades, but not before a few customers wrinkle their noses.", "effects": {"character_xp_gain": 1}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Traveling Bard Visit",
+        "description": "A cheerful bard with a lute strolls into your shop, offering a song for some coin or hospitality.",
+        "min_level": 1,
+        "dc_scaling_factor": 0.1,
+        "skill_check_options": [
+            {"choice_text": "Offer 5 gold for a song (PERSUASION DC 10 to get a good deal).", "skill": "Persuasion", "base_dc": 10, "success_outcome_key": "bard_persuade_good_deal", "failure_outcome_key": "bard_persuade_fair_deal"},
+            {"choice_text": "Offer food and drink for a performance.", "skill": None, "base_dc": 0, "success_outcome_key": "bard_hospitality", "failure_outcome_key": "bard_hospitality"},
+            {"choice_text": "After they play, offer a tune of your own (PERFORMANCE DC 13).", "skill": "Performance", "base_dc": 13, "success_outcome_key": "player_perform_success", "failure_outcome_key": "player_perform_failure"},
+            {"choice_text": "Politely decline their offer to play.", "skill": None, "base_dc": 0, "success_outcome_key": "bard_decline", "failure_outcome_key": "bard_decline"}
+        ],
+        "outcomes": {
+            "bard_persuade_good_deal": {"message": "The bard accepts 3 gold after some friendly haggling and plays a lively tune, attracting a small crowd!", "effects": {"gold_change": -3, "character_xp_gain": 10, "shop_buff": "minor_customer_attraction_1hr"}},
+            "bard_persuade_fair_deal": {"message": "The bard agrees to 5 gold and plays a decent song. A few patrons seem to enjoy it.", "effects": {"gold_change": -5, "character_xp_gain": 5}},
+            "bard_hospitality": {"message": "The bard gratefully accepts your offer, plays a heartfelt song, and shares a local rumor.", "effects": {"character_xp_gain": 10, "information_gain": "local_rumor_generic"}},
+            "player_perform_success": {"message": "The bard is impressed by your talent! They teach you a new, rare song snippet which seems to briefly lift everyone's spirits.", "effects": {"character_xp_gain": 15, "shop_buff": "minor_ambiance_boost_30min"}},
+            "player_perform_failure": {"message": "Your performance is... enthusiastic. The bard offers polite but forced applause.", "effects": {"character_xp_gain": 3}},
+            "bard_decline": {"message": "The bard nods understandingly and heads on their way.", "effects": {"character_xp_gain": 2}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Injured Animal",
+        "description": "You find a small, whimpering animal (a fox with a thorn in its paw) near your shop's back door.",
+        "min_level": 2,
+        "dc_scaling_factor": 0.25,
+        "skill_check_options": [
+            {"choice_text": "Attempt to calm it and remove the thorn (ANIMAL HANDLING DC 12).", "skill": "Animal Handling", "base_dc": 12, "success_outcome_key": "animal_calm_success", "failure_outcome_key": "animal_calm_failure"},
+            {"choice_text": "Use basic first aid (MEDICINE DC 14 - requires Bandages).", "skill": "Medicine", "base_dc": 14, "item_requirement": {"name": "Bandages", "effect": "enable_choice_or_auto_fail"}, "success_outcome_key": "animal_medicine_success", "failure_outcome_key": "animal_medicine_failure"},
+            {"choice_text": "Leave it. Nature will take its course.", "skill": None, "base_dc": 0, "success_outcome_key": "animal_leave", "failure_outcome_key": "animal_leave"}
+        ],
+        "outcomes": {
+            "animal_calm_success": {"message": "You gently remove the thorn. The fox looks at you thankfully before darting off. You feel good.", "effects": {"character_xp_gain": 20, "reputation_gain": 3}},
+            "animal_calm_failure": {"message": "The animal gets scared, nips your hand lightly, and runs away with the thorn still in.", "effects": {"character_xp_gain": 5, "hp_loss": 1}},
+            "animal_medicine_success": {"message": "Your deft bandaging helps the creature. It rests a bit then disappears, leaving behind a shiny button.", "effects": {"character_xp_gain": 25, "item_reward": {"name": "Shiny Button", "quantity": 1, "description":"A small, oddly shiny button.", "base_value":5, "item_type":"trinket", "quality":"Common"}}},
+            "animal_medicine_failure": {"message": "You try your best, but the animal is too agitated. It escapes your grasp.", "effects": {"character_xp_gain": 10}},
+            "animal_leave": {"message": "You decide to let nature run its course. The animal eventually limps away.", "effects": {"character_xp_gain": 2}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Sudden Storm",
+        "description": "Dark clouds gather rapidly, and a fierce storm breaks out! Rain lashes down, and the wind howls.",
+        "min_level": 1,
+        "dc_scaling_factor": 0.0,
+        "skill_check_options": [
+            {"choice_text": "Quickly secure your shop's windows and doors.", "skill": None, "item_requirement": {"name": "Sturdy Shutters", "effect": "custom_success_bonus", "details": "Prevents minor damage"}, "base_dc": 0, "success_outcome_key": "storm_secure_shop", "failure_outcome_key": "storm_secure_shop"},
+            {"choice_text": "Help your elderly neighbor secure their loose awning (ATHLETICS DC 13).", "skill": "Athletics", "base_dc": 13, "success_outcome_key": "storm_help_neighbor_success", "failure_outcome_key": "storm_help_neighbor_failure"},
+            {"choice_text": "Do nothing and wait for it to pass.", "skill": None, "base_dc": 0, "success_outcome_key": "storm_do_nothing", "failure_outcome_key": "storm_do_nothing"}
+        ],
+        "outcomes": {
+            "storm_secure_shop": {"message": "You manage to secure your shop just in time. It weathers the storm well, though some minor leaks appear.", "effects": {"character_xp_gain": 10, "item_if_shutters": {"name":"Minor Repair Kit", "description":"Shutters bonus: prevented damage, found kit!"}}},
+            "storm_help_neighbor_success": {"message": "You wrestle the awning into place! Your neighbor is immensely grateful and gives you some baked goods.", "effects": {"character_xp_gain": 20, "reputation_gain": 5, "item_reward": {"name": "Warm Pie", "quantity": 1, "description":"A delicious homemade pie.", "base_value":10, "item_type":"food", "quality":"Uncommon"}}},
+            "storm_help_neighbor_failure": {"message": "Despite your efforts, the awning is torn away by the wind. Your neighbor is safe but upset.", "effects": {"character_xp_gain": 5, "reputation_loss": 2}},
+            "storm_do_nothing": {"message": "You wait out the storm. Your shop sustains some minor damage (broken sign, a few leaks).", "effects": {"character_xp_gain": 2, "gold_change": -15}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Ancient Map Fragment",
+        "description": "Tucked inside a recently acquired old book, you find a fragment of a hand-drawn map.",
+        "min_level": 3,
+        "dc_scaling_factor": 0.3,
+        "skill_check_options": [
+            {"choice_text": "Study the map for recognizable landmarks or clues (HISTORY DC 14).", "skill": "History", "base_dc": 14, "success_outcome_key": "map_history_success", "failure_outcome_key": "map_history_failure"},
+            {"choice_text": "Examine the fragment closely for hidden details (PERCEPTION DC 15).", "skill": "Perception", "base_dc": 15, "item_requirement": {"name": "Magnifying Glass", "effect": "dc_reduction", "value": 2}, "success_outcome_key": "map_perception_success", "failure_outcome_key": "map_perception_failure"},
+            {"choice_text": "Assume it's worthless and discard it.", "skill": None, "base_dc": 0, "success_outcome_key": "map_discard", "failure_outcome_key": "map_discard"}
+        ],
+        "outcomes": {
+            "map_history_success": {"message": "You recognize symbols indicating an old smuggler's cache nearby! You mark the location.", "effects": {"character_xp_gain": 25, "item_reward": {"name": "Annotated Local Map", "quantity": 1, "description":"Your map, now with a promising X.", "base_value":50, "item_type":"misc", "quality":"Uncommon"}}},
+            "map_history_failure": {"message": "The symbols are unfamiliar, and the map fragment seems to lead nowhere specific.", "effects": {"character_xp_gain": 5}},
+            "map_perception_success": {"message": "Faint markings on the map's edge, almost invisible, reveal a hidden compartment in the book it came from! Inside is a small pouch of old coins.", "effects": {"character_xp_gain": 30, "gold_change": 25}},
+            "map_perception_failure": {"message": "You scrutinize the map but find nothing beyond what's obvious. It remains a mystery.", "effects": {"character_xp_gain": 10}},
+            "map_discard": {"message": "You toss the old fragment away. Just another piece of parchment.", "effects": {"character_xp_gain": 1}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Urchin's Plea",
+        "description": "A scruffy-looking urchin approaches you, eyes wide, asking for a bit of coin or some food.",
+        "min_level": 1,
+        "dc_scaling_factor": 0.1,
+        "skill_check_options": [
+            {"choice_text": "Give the urchin 5 gold.", "skill": None, "base_dc": 0, "success_outcome_key": "urchin_give_gold", "failure_outcome_key": "urchin_give_gold"},
+            {"choice_text": "Offer some leftover bread.", "skill": None, "base_dc": 0, "success_outcome_key": "urchin_give_bread", "failure_outcome_key": "urchin_give_bread"},
+            {"choice_text": "Try to discern if their story is true (INSIGHT DC 11).", "skill": "Insight", "base_dc": 11, "success_outcome_key": "urchin_insight_true", "failure_outcome_key": "urchin_insight_false_or_unclear"},
+            {"choice_text": "Sternly tell them to leave.", "skill": None, "base_dc": 0, "success_outcome_key": "urchin_stern_refusal", "failure_outcome_key": "urchin_stern_refusal"}
+        ],
+        "outcomes": {
+            "urchin_give_gold": {"message": "The urchin's eyes light up. 'Thank ye, kind sir/madam!' They scamper off.", "effects": {"gold_change": -5, "character_xp_gain": 10, "reputation_gain": 2}},
+            "urchin_give_bread": {"message": "The urchin gratefully accepts the bread and quickly eats it. 'Bless ye!'", "effects": {"character_xp_gain": 10, "reputation_gain": 3}},
+            "urchin_insight_true": {"message": "You sense genuine hardship in their eyes. Helping them feels right.", "effects": {"character_xp_gain": 5, "prompt_player_choice_again": ["urchin_give_gold", "urchin_give_bread"]}},
+            "urchin_insight_false_or_unclear": {"message": "It's hard to tell if they're truly desperate or just a good actor. You remain wary.", "effects": {"character_xp_gain": 5}},
+            "urchin_stern_refusal": {"message": "The urchin flinches and quickly disappears into the alleys. You notice a small item missing from a low shelf later.", "effects": {"character_xp_gain": 2, "reputation_loss": 2, "item_loss": {"name": "Trinket", "quantity": 1, "value_max": 5}}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Tax Collector's Audit",
+        "description": "A stern-faced official in town livery arrives, announcing a surprise tax audit for your shop.",
+        "min_level": 4,
+        "dc_scaling_factor": 0.5,
+        "skill_check_options": [
+            {"choice_text": "Cooperate fully and present your records (Passive Check - Honesty/Record Quality).", "skill": "Investigation", "base_dc": 13, "success_outcome_key": "tax_audit_cooperate_good", "failure_outcome_key": "tax_audit_cooperate_bad"},
+            {"choice_text": "Attempt to persuade them that your modest earnings barely cover costs (PERSUASION DC 16).", "skill": "Persuasion", "base_dc": 16, "success_outcome_key": "tax_audit_persuade_success", "failure_outcome_key": "tax_audit_persuade_failure"},
+            {"choice_text": "Subtly try to offer a 'processing fee' to expedite things (DECEPTION DC 15 or SLEIGHT OF HAND DC 15).", "skill": "Deception", "base_dc": 15, "success_outcome_key": "tax_audit_bribe_success", "failure_outcome_key": "tax_audit_bribe_failure"}
+        ],
+        "outcomes": {
+            "tax_audit_cooperate_good": {"message": "The auditor reviews your meticulous records and nods. 'Everything seems in order. A small tax is due.'", "effects": {"character_xp_gain": 25, "gold_change": -50}},
+            "tax_audit_cooperate_bad": {"message": "Your records are a mess! The auditor frowns. 'This will require a more thorough look, and a fine for poor bookkeeping.'", "effects": {"character_xp_gain": 10, "gold_change": -100}},
+            "tax_audit_persuade_success": {"message": "After some convincing, the auditor agrees to a slightly lower assessment. 'Times are tough, I suppose.'", "effects": {"character_xp_gain": 30, "gold_change": -35}},
+            "tax_audit_persuade_failure": {"message": "Your pleas fall on deaf ears. The auditor proceeds by the book, and it's not cheap.", "effects": {"character_xp_gain": 5, "gold_change": -75}},
+            "tax_audit_bribe_success": {"message": "The 'fee' is discreetly accepted. The auditor gives your books a cursory glance. 'Looks acceptable. Standard tax applies.'", "effects": {"character_xp_gain": 15, "gold_change": -60}},
+            "tax_audit_bribe_failure": {"message": "The auditor glares at your poorly concealed attempt. 'Are you trying to bribe an official? That's a serious offense! Expect a hefty fine on top of your taxes!'", "effects": {"character_xp_gain": 5, "gold_change": -150, "reputation_loss": 10}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Precarious Delivery",
+        "description": "A courier trips outside your shop, and a valuable-looking, fragile package tumbles into the air! It's heading towards a muddy puddle.",
+        "min_level": 1,
+        "dc_scaling_factor": 0.1,
+        "skill_check_options": [
+            {"choice_text": "Try to deftly catch the package (ACROBATICS DC 13).", "skill": "Acrobatics", "base_dc": 13, "success_outcome_key": "catch_success", "failure_outcome_key": "catch_failure"},
+            {"choice_text": "Let it fall. Not your problem.", "skill": None, "base_dc": 0, "success_outcome_key": "let_fall", "failure_outcome_key": "let_fall"}
+        ],
+        "outcomes": {
+            "catch_success": {"message": "You nimbly snatch the package mid-air! The grateful courier rewards you with 10 gold.", "effects": {"character_xp_gain": 15, "gold_change": 10}},
+            "catch_failure": {"message": "You lunge but misjudge it. The package lands with a sad squelch in the mud. The courier is dismayed.", "effects": {"character_xp_gain": 5}},
+            "let_fall": {"message": "You watch as the package lands in the mud. The courier sighs.", "effects": {"character_xp_gain": 1}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Strange Plant Growth",
+        "description": "A peculiar vine with glowing fruit has suddenly sprouted near your shop entrance overnight.",
+        "min_level": 2,
+        "dc_scaling_factor": 0.2,
+        "skill_check_options": [
+            {"choice_text": "Examine and identify the plant (NATURE DC 14).", "skill": "Nature", "base_dc": 14, "success_outcome_key": "identify_success", "failure_outcome_key": "identify_failure"},
+            {"choice_text": "Hack it down before it causes trouble.", "skill": None, "base_dc": 0, "success_outcome_key": "hack_down", "failure_outcome_key": "hack_down"}
+        ],
+        "outcomes": {
+            "identify_success": {"message": "You recognize it as a rare Sunpetal vine! The fruit is a valuable alchemical ingredient.", "effects": {"character_xp_gain": 20, "item_reward": {"name": "Sunpetal Fruit", "quantity": 2, "description": "Glows faintly, warm to the touch.", "base_value": 25, "item_type": "ingredient", "quality": "Uncommon"}}},
+            "identify_failure": {"message": "You can't identify it. It might be dangerous, or just a weird weed. Best to leave it for now.", "effects": {"character_xp_gain": 5}},
+            "hack_down": {"message": "You remove the strange plant. Better safe than sorry.", "effects": {"character_xp_gain": 5}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Pilgrim's Request",
+        "description": "A weary pilgrim, clutching a holy symbol, asks for directions to a forgotten local shrine and seems interested in any historical details you might know.",
+        "min_level": 2,
+        "dc_scaling_factor": 0.2,
+        "skill_check_options": [
+            {"choice_text": "Recall details about the old shrine (RELIGION DC 14).", "skill": "Religion", "base_dc": 14, "success_outcome_key": "recall_shrine_success", "failure_outcome_key": "recall_shrine_failure"},
+            {"choice_text": "Offer vague directions without religious insight.", "skill": None, "base_dc": 0, "success_outcome_key": "vague_directions", "failure_outcome_key": "vague_directions"}
+        ],
+        "outcomes": {
+            "recall_shrine_success": {"message": "You provide accurate details. The pilgrim blesses you and offers a small, sacred token.", "effects": {"character_xp_gain": 20, "item_reward": {"name": "Pilgrim's Token", "quantity": 1, "description": "A small wooden token, feels warm.", "base_value": 15, "item_type": "trinket", "quality": "Uncommon"}, "reputation_gain": 2}},
+            "recall_shrine_failure": {"message": "Your knowledge of local religious history is hazy. You can only offer vague directions.", "effects": {"character_xp_gain": 5}},
+            "vague_directions": {"message": "You give some general directions. The pilgrim thanks you and continues on.", "effects": {"character_xp_gain": 2}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Dropped Pouch",
+        "description": "A richly dressed noble bumps into a display, then hurries off. You notice they dropped a small, embroidered pouch, partially open, revealing gold coins.",
+        "min_level": 1,
+        "dc_scaling_factor": 0.15,
+        "skill_check_options": [
+            {"choice_text": "Try to lift a coin before returning it (SLEIGHT OF HAND DC 15).", "skill": "Sleight of Hand", "base_dc": 15, "success_outcome_key": "lift_coin_success", "failure_outcome_key": "lift_coin_failure"},
+            {"choice_text": "Immediately return the pouch.", "skill": None, "base_dc": 0, "success_outcome_key": "return_pouch_honestly", "failure_outcome_key": "return_pouch_honestly"}
+        ],
+        "outcomes": {
+            "lift_coin_success": {"message": "Your fingers are nimble! You snag a couple of coins. The noble thanks you for returning the pouch, none the wiser.", "effects": {"character_xp_gain": 10, "gold_change": 15}},
+            "lift_coin_failure": {"message": "You fumble! The noble notices your attempt as they turn back, snatching the pouch with a glare.", "effects": {"character_xp_gain": 2, "reputation_loss": 5}},
+            "return_pouch_honestly": {"message": "The noble is grateful for your honesty and rewards you with a 5 gold tip.", "effects": {"character_xp_gain": 15, "gold_change": 5, "reputation_gain": 3}}
+        }
+    }),
+    Event.from_dict({
+        "name": "Suspicious Onlooker",
+        "description": "You notice someone in a dark cloak loitering across the street, seemingly watching your shop a little too intently.",
+        "min_level": 2,
+        "dc_scaling_factor": 0.2,
+        "skill_check_options": [
+            {"choice_text": "Subtly observe them without being noticed (STEALTH DC 12).", "skill": "Stealth", "base_dc": 12, "success_outcome_key": "observe_success", "failure_outcome_key": "observe_failure"},
+            {"choice_text": "Confront them directly.", "skill": "Intimidation", "base_dc": 11, "success_outcome_key": "confront_success", "failure_outcome_key": "confront_failure"},
+            {"choice_text": "Ignore them.", "skill": None, "base_dc": 0, "success_outcome_key": "ignore_onlooker", "failure_outcome_key": "ignore_onlooker"}
+        ],
+        "outcomes": {
+            "observe_success": {"message": "You watch them undetected. They seem to be casing your shop, but your attentiveness makes them uneasy, and they move on.", "effects": {"character_xp_gain": 15}},
+            "observe_failure": {"message": "They spot you watching them! They give you a hard stare and then quickly disappear. You feel uneasy.", "effects": {"character_xp_gain": 5, "shop_penalty": "minor_unease_1hr"}},
+            "confront_success": {"message": "You confront the onlooker. They stammer an apology, claiming to be admiring your sign, and quickly leave.", "effects": {"character_xp_gain": 10}},
+            "confront_failure": {"message": "Your confrontation makes the onlooker defensive. They scoff and walk off, muttering.", "effects": {"character_xp_gain": 5}},
+            "ignore_onlooker": {"message": "You decide to ignore them. After a while, they're gone. Hopefully, it was nothing.", "effects": {"character_xp_gain": 2}}
+        }
+    })
 ]
-
-# --- More New Event Definitions ---
-
-event_mysterious_odor = Event.from_dict({
-    "name": "Mysterious Odor",
-    "description": "A strange, pungent odor wafts through your shop. What could it be?",
-    "min_level": 1,
-    "dc_scaling_factor": 0.2,
-    "skill_check_options": [
-        {
-            "choice_text": "Investigate the source thoroughly (INVESTIGATION DC 11).",
-            "skill": "Investigation",
-            "base_dc": 11,
-            "success_outcome_key": "investigate_odor_success",
-            "failure_outcome_key": "investigate_odor_failure"
-        },
-        {
-            "choice_text": "Assume it's a pest and try to track it (SURVIVAL DC 13).",
-            "skill": "Survival",
-            "base_dc": 13,
-            "success_outcome_key": "track_pest_success",
-            "failure_outcome_key": "track_pest_failure"
-        },
-        {
-            "choice_text": "It smells chemical... try to neutralize it (ALCHEMY DC 14 - requires Alchemist's Supplies).",
-            "skill": "Arcana", # Placeholder for Alchemy if not distinct skill, Arcana often covers chemical knowledge
-            "base_dc": 14,
-            "item_requirement": {"name": "Alchemist's Supplies", "effect": "enable_choice_or_auto_fail"},
-            "success_outcome_key": "neutralize_chemical_success",
-            "failure_outcome_key": "neutralize_chemical_failure"
-        },
-        {
-            "choice_text": "Ignore it and hope it goes away.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "ignore_odor",
-            "failure_outcome_key": "ignore_odor"
-        }
-    ],
-    "outcomes": {
-        "investigate_odor_success": {"message": "You trace the smell to a rotten piece of fruit hidden by a previous customer. Easily disposed of.", "effects": {"character_xp_gain": 10}},
-        "investigate_odor_failure": {"message": "You can't pinpoint the source, and the smell lingers, deterring a customer.", "effects": {"character_xp_gain": 2, "gold_change": -5}}, # Lost sale
-        "track_pest_success": {"message": "You find a scared skunk hiding in a crate! You carefully guide it out.", "effects": {"character_xp_gain": 15, "item_reward": {"name": "Skunk Musk Gland (Sealed)", "quantity": 1, "description": "Potent, if handled correctly.", "base_value": 20, "item_type": "ingredient", "quality": "Uncommon"}}},
-        "track_pest_failure": {"message": "Whatever it was, it eludes you, but not before spraying near your entrance. Customers avoid your shop for an hour.", "effects": {"character_xp_gain": 5, "shop_penalty": "minor_customer_deterrent_1hr"}},
-        "neutralize_chemical_success": {"message": "With your alchemical knowledge, you identify and neutralize a spilled potion sample. All clear!", "effects": {"character_xp_gain": 20}},
-        "neutralize_chemical_failure": {"message": "Your attempt to neutralize the smell backfires, creating a harmless but even fouler odor. Some goods are slightly damaged.", "effects": {"character_xp_gain": 5, "item_loss": {"name": "Random Low-Value Goods", "quantity":1, "value_max": 10}}}, # Conceptual item loss
-        "ignore_odor": {"message": "You ignore the smell. Eventually, it fades, but not before a few customers wrinkle their noses.", "effects": {"character_xp_gain": 1}}
-    }
-})
-
-event_traveling_bard = Event.from_dict({
-    "name": "Traveling Bard Visit",
-    "description": "A cheerful bard with a lute strolls into your shop, offering a song for some coin or hospitality.",
-    "min_level": 1,
-    "dc_scaling_factor": 0.1,
-    "skill_check_options": [
-        {
-            "choice_text": "Offer 5 gold for a song (PERSUASION DC 10 to get a good deal).",
-            "skill": "Persuasion",
-            "base_dc": 10,
-            "success_outcome_key": "bard_persuade_good_deal",
-            "failure_outcome_key": "bard_persuade_fair_deal"
-        },
-        {
-            "choice_text": "Offer food and drink for a performance.",
-            "skill": None, # No check, direct outcome
-            "base_dc": 0,
-            "success_outcome_key": "bard_hospitality",
-            "failure_outcome_key": "bard_hospitality"
-        },
-        {
-            "choice_text": "After they play, offer a tune of your own (PERFORMANCE DC 13).",
-            "skill": "Performance",
-            "base_dc": 13,
-            "success_outcome_key": "player_perform_success",
-            "failure_outcome_key": "player_perform_failure"
-        },
-        {
-            "choice_text": "Politely decline their offer to play.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "bard_decline",
-            "failure_outcome_key": "bard_decline"
-        }
-    ],
-    "outcomes": {
-        "bard_persuade_good_deal": {"message": "The bard accepts 3 gold after some friendly haggling and plays a lively tune, attracting a small crowd!", "effects": {"gold_change": -3, "character_xp_gain": 10, "shop_buff": "minor_customer_attraction_1hr"}},
-        "bard_persuade_fair_deal": {"message": "The bard agrees to 5 gold and plays a decent song. A few patrons seem to enjoy it.", "effects": {"gold_change": -5, "character_xp_gain": 5}},
-        "bard_hospitality": {"message": "The bard gratefully accepts your offer, plays a heartfelt song, and shares a local rumor.", "effects": {"character_xp_gain": 10, "information_gain": "local_rumor_generic"}}, # Conceptual info gain
-        "player_perform_success": {"message": "The bard is impressed by your talent! They teach you a new, rare song snippet which seems to briefly lift everyone's spirits.", "effects": {"character_xp_gain": 15, "shop_buff": "minor_ambiance_boost_30min"}},
-        "player_perform_failure": {"message": "Your performance is... enthusiastic. The bard offers polite but forced applause.", "effects": {"character_xp_gain": 3}},
-        "bard_decline": {"message": "The bard nods understandingly and heads on their way.", "effects": {"character_xp_gain": 2}}
-    }
-})
-
-event_injured_animal = Event.from_dict({
-    "name": "Injured Animal",
-    "description": "You find a small, whimpering animal (a fox with a thorn in its paw) near your shop's back door.",
-    "min_level": 2,
-    "dc_scaling_factor": 0.25,
-    "skill_check_options": [
-        {
-            "choice_text": "Attempt to calm it and remove the thorn (ANIMAL HANDLING DC 12).",
-            "skill": "Animal Handling", # Assuming Animal Handling is a skill
-            "base_dc": 12,
-            "success_outcome_key": "animal_calm_success",
-            "failure_outcome_key": "animal_calm_failure"
-        },
-        {
-            "choice_text": "Use basic first aid (MEDICINE DC 14 - requires Bandages).",
-            "skill": "Medicine", # Assuming Medicine is a skill
-            "base_dc": 14,
-            "item_requirement": {"name": "Bandages", "effect": "enable_choice_or_auto_fail"},
-            "success_outcome_key": "animal_medicine_success",
-            "failure_outcome_key": "animal_medicine_failure"
-        },
-        {
-            "choice_text": "Leave it. Nature will take its course.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "animal_leave",
-            "failure_outcome_key": "animal_leave"
-        }
-    ],
-    "outcomes": {
-        "animal_calm_success": {"message": "You gently remove the thorn. The fox looks at you thankfully before darting off. You feel good.", "effects": {"character_xp_gain": 20, "reputation_gain": 3}},
-        "animal_calm_failure": {"message": "The animal gets scared, nips your hand lightly, and runs away with the thorn still in.", "effects": {"character_xp_gain": 5, "hp_loss": 1}},
-        "animal_medicine_success": {"message": "Your deft bandaging helps the creature. It rests a bit then disappears, leaving behind a shiny button.", "effects": {"character_xp_gain": 25, "item_reward": {"name": "Shiny Button", "quantity": 1, "description":"A small, oddly shiny button.", "base_value":5, "item_type":"trinket", "quality":"Common"}}},
-        "animal_medicine_failure": {"message": "You try your best, but the animal is too agitated. It escapes your grasp.", "effects": {"character_xp_gain": 10}},
-        "animal_leave": {"message": "You decide to let nature run its course. The animal eventually limps away.", "effects": {"character_xp_gain": 2}}
-    }
-})
-
-event_sudden_storm = Event.from_dict({
-    "name": "Sudden Storm",
-    "description": "Dark clouds gather rapidly, and a fierce storm breaks out! Rain lashes down, and the wind howls.",
-    "min_level": 1,
-    "dc_scaling_factor": 0.0,
-    "skill_check_options": [
-        {
-            "choice_text": "Quickly secure your shop's windows and doors.",
-            "skill": None, # Auto-success, but item could improve it
-            "item_requirement": {"name": "Sturdy Shutters", "effect": "custom_success_bonus", "details": "Prevents minor damage"}, # Conceptual bonus
-            "base_dc": 0,
-            "success_outcome_key": "storm_secure_shop",
-            "failure_outcome_key": "storm_secure_shop" # Same outcome, item might mitigate negative parts
-        },
-        {
-            "choice_text": "Help your elderly neighbor secure their loose awning (ATHLETICS DC 13).",
-            "skill": "Athletics",
-            "base_dc": 13,
-            "success_outcome_key": "storm_help_neighbor_success",
-            "failure_outcome_key": "storm_help_neighbor_failure"
-        },
-        {
-            "choice_text": "Do nothing and wait for it to pass.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "storm_do_nothing",
-            "failure_outcome_key": "storm_do_nothing"
-        }
-    ],
-    "outcomes": {
-        "storm_secure_shop": {"message": "You manage to secure your shop just in time. It weathers the storm well, though some minor leaks appear.", "effects": {"character_xp_gain": 10, "item_if_shutters": {"name":"Minor Repair Kit", "description":"Shutters bonus: prevented damage, found kit!"}}}, # Item logic handled by outcome
-        "storm_help_neighbor_success": {"message": "You wrestle the awning into place! Your neighbor is immensely grateful and gives you some baked goods.", "effects": {"character_xp_gain": 20, "reputation_gain": 5, "item_reward": {"name": "Warm Pie", "quantity": 1, "description":"A delicious homemade pie.", "base_value":10, "item_type":"food", "quality":"Uncommon"}}},
-        "storm_help_neighbor_failure": {"message": "Despite your efforts, the awning is torn away by the wind. Your neighbor is safe but upset.", "effects": {"character_xp_gain": 5, "reputation_loss": 2}},
-        "storm_do_nothing": {"message": "You wait out the storm. Your shop sustains some minor damage (broken sign, a few leaks).", "effects": {"character_xp_gain": 2, "gold_change": -15}} # Repair costs
-    }
-})
-
-event_ancient_map_fragment = Event.from_dict({
-    "name": "Ancient Map Fragment",
-    "description": "Tucked inside a recently acquired old book, you find a fragment of a hand-drawn map.",
-    "min_level": 3,
-    "dc_scaling_factor": 0.3,
-    "skill_check_options": [
-        {
-            "choice_text": "Study the map for recognizable landmarks or clues (HISTORY DC 14).",
-            "skill": "History",
-            "base_dc": 14,
-            "success_outcome_key": "map_history_success",
-            "failure_outcome_key": "map_history_failure"
-        },
-        {
-            "choice_text": "Examine the fragment closely for hidden details (PERCEPTION DC 15).",
-            "skill": "Perception",
-            "base_dc": 15,
-            "item_requirement": {"name": "Magnifying Glass", "effect": "dc_reduction", "value": 2},
-            "success_outcome_key": "map_perception_success",
-            "failure_outcome_key": "map_perception_failure"
-        },
-        {
-            "choice_text": "Assume it's worthless and discard it.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "map_discard",
-            "failure_outcome_key": "map_discard"
-        }
-    ],
-    "outcomes": {
-        "map_history_success": {"message": "You recognize symbols indicating an old smuggler's cache nearby! You mark the location.", "effects": {"character_xp_gain": 25, "item_reward": {"name": "Annotated Local Map", "quantity": 1, "description":"Your map, now with a promising X.", "base_value":50, "item_type":"misc", "quality":"Uncommon"}}},
-        "map_history_failure": {"message": "The symbols are unfamiliar, and the map fragment seems to lead nowhere specific.", "effects": {"character_xp_gain": 5}},
-        "map_perception_success": {"message": "Faint markings on the map's edge, almost invisible, reveal a hidden compartment in the book it came from! Inside is a small pouch of old coins.", "effects": {"character_xp_gain": 30, "gold_change": 25}},
-        "map_perception_failure": {"message": "You scrutinize the map but find nothing beyond what's obvious. It remains a mystery.", "effects": {"character_xp_gain": 10}},
-        "map_discard": {"message": "You toss the old fragment away. Just another piece of parchment.", "effects": {"character_xp_gain": 1}}
-    }
-})
-
-event_urchins_plea = Event.from_dict({
-    "name": "Urchin's Plea",
-    "description": "A scruffy-looking urchin approaches you, eyes wide, asking for a bit of coin or some food.",
-    "min_level": 1,
-    "dc_scaling_factor": 0.1,
-    "skill_check_options": [
-        {
-            "choice_text": "Give the urchin 5 gold.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "urchin_give_gold",
-            "failure_outcome_key": "urchin_give_gold"
-        },
-        {
-            "choice_text": "Offer some leftover bread.",
-            "skill": None,
-            "base_dc": 0,
-            # "item_requirement": {"name": "Bread", "effect": "consume_and_enable"}, # If bread is a specific item
-            "success_outcome_key": "urchin_give_bread",
-            "failure_outcome_key": "urchin_give_bread"
-        },
-        {
-            "choice_text": "Try to discern if their story is true (INSIGHT DC 11).",
-            "skill": "Insight",
-            "base_dc": 11,
-            "success_outcome_key": "urchin_insight_true",
-            "failure_outcome_key": "urchin_insight_false_or_unclear"
-        },
-        {
-            "choice_text": "Sternly tell them to leave.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "urchin_stern_refusal",
-            "failure_outcome_key": "urchin_stern_refusal"
-        }
-    ],
-    "outcomes": {
-        "urchin_give_gold": {"message": "The urchin's eyes light up. 'Thank ye, kind sir/madam!' They scamper off.", "effects": {"gold_change": -5, "character_xp_gain": 10, "reputation_gain": 2}},
-        "urchin_give_bread": {"message": "The urchin gratefully accepts the bread and quickly eats it. 'Bless ye!'", "effects": {"character_xp_gain": 10, "reputation_gain": 3}}, # Assuming bread has negligible cost or is "flavor"
-        "urchin_insight_true": {"message": "You sense genuine hardship in their eyes. Helping them feels right.", "effects": {"character_xp_gain": 5, "prompt_player_choice_again": ["urchin_give_gold", "urchin_give_bread"]}}, # Special outcome: re-prompt
-        "urchin_insight_false_or_unclear": {"message": "It's hard to tell if they're truly desperate or just a good actor. You remain wary.", "effects": {"character_xp_gain": 5}},
-        "urchin_stern_refusal": {"message": "The urchin flinches and quickly disappears into the alleys. You notice a small item missing from a low shelf later.", "effects": {"character_xp_gain": 2, "reputation_loss": 2, "item_loss": {"name": "Trinket", "quantity": 1, "value_max": 5}}}
-    }
-})
-
-event_tax_collectors_audit = Event.from_dict({
-    "name": "Tax Collector's Audit",
-    "description": "A stern-faced official in town livery arrives, announcing a surprise tax audit for your shop.",
-    "min_level": 4, # More impactful event
-    "dc_scaling_factor": 0.5,
-    "skill_check_options": [
-        {
-            "choice_text": "Cooperate fully and present your records (Passive Check - Honesty/Record Quality).",
-            "skill": "Investigation", # Representing quality of records, GM might make flat check
-            "base_dc": 13, # DC for "good" records
-            "success_outcome_key": "tax_audit_cooperate_good",
-            "failure_outcome_key": "tax_audit_cooperate_bad"
-        },
-        {
-            "choice_text": "Attempt to persuade them that your modest earnings barely cover costs (PERSUASION DC 16).",
-            "skill": "Persuasion",
-            "base_dc": 16,
-            "success_outcome_key": "tax_audit_persuade_success",
-            "failure_outcome_key": "tax_audit_persuade_failure"
-        },
-        {
-            "choice_text": "Subtly try to offer a 'processing fee' to expedite things (DECEPTION DC 15 or SLEIGHT OF HAND DC 15).",
-            "skill": "Deception", # Could also be Sleight of Hand if it's about palming coin
-            "base_dc": 15,
-            "success_outcome_key": "tax_audit_bribe_success",
-            "failure_outcome_key": "tax_audit_bribe_failure"
-        }
-    ],
-    "outcomes": {
-        "tax_audit_cooperate_good": {"message": "The auditor reviews your meticulous records and nods. 'Everything seems in order. A small tax is due.'", "effects": {"character_xp_gain": 25, "gold_change": -50}}, # Nominal tax
-        "tax_audit_cooperate_bad": {"message": "Your records are a mess! The auditor frowns. 'This will require a more thorough look, and a fine for poor bookkeeping.'", "effects": {"character_xp_gain": 10, "gold_change": -100}}, # Tax + fine
-        "tax_audit_persuade_success": {"message": "After some convincing, the auditor agrees to a slightly lower assessment. 'Times are tough, I suppose.'", "effects": {"character_xp_gain": 30, "gold_change": -35}},
-        "tax_audit_persuade_failure": {"message": "Your pleas fall on deaf ears. The auditor proceeds by the book, and it's not cheap.", "effects": {"character_xp_gain": 5, "gold_change": -75}},
-        "tax_audit_bribe_success": {"message": "The 'fee' is discreetly accepted. The auditor gives your books a cursory glance. 'Looks acceptable. Standard tax applies.'", "effects": {"character_xp_gain": 15, "gold_change": -60}}, # Bribe + standard tax
-        "tax_audit_bribe_failure": {"message": "The auditor glares at your poorly concealed attempt. 'Are you trying to bribe an official? That's a serious offense! Expect a hefty fine on top of your taxes!'", "effects": {"character_xp_gain": 5, "gold_change": -150, "reputation_loss": 10}}
-    }
-})
-
-
-GAME_EVENTS.extend([
-    event_mysterious_odor,
-    event_traveling_bard,
-    event_injured_animal,
-    event_sudden_storm,
-    event_ancient_map_fragment,
-    event_urchins_plea,
-    event_tax_collectors_audit
-])
-
-# --- Events for previously missing skills ---
-
-event_precarious_delivery = Event.from_dict({
-    "name": "Precarious Delivery",
-    "description": "A courier trips outside your shop, and a valuable-looking, fragile package tumbles into the air! It's heading towards a muddy puddle.",
-    "min_level": 1,
-    "dc_scaling_factor": 0.1,
-    "skill_check_options": [
-        {
-            "choice_text": "Try to deftly catch the package (ACROBATICS DC 13).",
-            "skill": "Acrobatics",
-            "base_dc": 13,
-            "success_outcome_key": "catch_success",
-            "failure_outcome_key": "catch_failure"
-        },
-        {
-            "choice_text": "Let it fall. Not your problem.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "let_fall",
-            "failure_outcome_key": "let_fall"
-        }
-    ],
-    "outcomes": {
-        "catch_success": {"message": "You nimbly snatch the package mid-air! The grateful courier rewards you with 10 gold.", "effects": {"character_xp_gain": 15, "gold_change": 10}},
-        "catch_failure": {"message": "You lunge but misjudge it. The package lands with a sad squelch in the mud. The courier is dismayed.", "effects": {"character_xp_gain": 5}},
-        "let_fall": {"message": "You watch as the package lands in the mud. The courier sighs.", "effects": {"character_xp_gain": 1}}
-    }
-})
-
-event_strange_plant_growth = Event.from_dict({
-    "name": "Strange Plant Growth",
-    "description": "A peculiar vine with glowing fruit has suddenly sprouted near your shop entrance overnight.",
-    "min_level": 2,
-    "dc_scaling_factor": 0.2,
-    "skill_check_options": [
-        {
-            "choice_text": "Examine and identify the plant (NATURE DC 14).",
-            "skill": "Nature",
-            "base_dc": 14,
-            "success_outcome_key": "identify_success",
-            "failure_outcome_key": "identify_failure"
-        },
-        {
-            "choice_text": "Hack it down before it causes trouble.",
-            "skill": None, # Could be Athletics if we want another check
-            "base_dc": 0,
-            "success_outcome_key": "hack_down",
-            "failure_outcome_key": "hack_down"
-        }
-    ],
-    "outcomes": {
-        "identify_success": {"message": "You recognize it as a rare Sunpetal vine! The fruit is a valuable alchemical ingredient.", "effects": {"character_xp_gain": 20, "item_reward": {"name": "Sunpetal Fruit", "quantity": 2, "description": "Glows faintly, warm to the touch.", "base_value": 25, "item_type": "ingredient", "quality": "Uncommon"}}},
-        "identify_failure": {"message": "You can't identify it. It might be dangerous, or just a weird weed. Best to leave it for now.", "effects": {"character_xp_gain": 5}},
-        "hack_down": {"message": "You remove the strange plant. Better safe than sorry.", "effects": {"character_xp_gain": 5}}
-    }
-})
-
-event_pilgrims_request = Event.from_dict({
-    "name": "Pilgrim's Request",
-    "description": "A weary pilgrim, clutching a holy symbol, asks for directions to a forgotten local shrine and seems interested in any historical details you might know.",
-    "min_level": 2,
-    "dc_scaling_factor": 0.2,
-    "skill_check_options": [
-        {
-            "choice_text": "Recall details about the old shrine (RELIGION DC 14).",
-            "skill": "Religion",
-            "base_dc": 14,
-            "success_outcome_key": "recall_shrine_success",
-            "failure_outcome_key": "recall_shrine_failure"
-        },
-        {
-            "choice_text": "Offer vague directions without religious insight.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "vague_directions",
-            "failure_outcome_key": "vague_directions"
-        }
-    ],
-    "outcomes": {
-        "recall_shrine_success": {"message": "You provide accurate details. The pilgrim blesses you and offers a small, sacred token.", "effects": {"character_xp_gain": 20, "item_reward": {"name": "Pilgrim's Token", "quantity": 1, "description": "A small wooden token, feels warm.", "base_value": 15, "item_type": "trinket", "quality": "Uncommon"}, "reputation_gain": 2}},
-        "recall_shrine_failure": {"message": "Your knowledge of local religious history is hazy. You can only offer vague directions.", "effects": {"character_xp_gain": 5}},
-        "vague_directions": {"message": "You give some general directions. The pilgrim thanks you and continues on.", "effects": {"character_xp_gain": 2}}
-    }
-})
-
-event_dropped_pouch = Event.from_dict({
-    "name": "Dropped Pouch",
-    "description": "A richly dressed noble bumps into a display, then hurries off. You notice they dropped a small, embroidered pouch, partially open, revealing gold coins.",
-    "min_level": 1,
-    "dc_scaling_factor": 0.15,
-    "skill_check_options": [
-        {
-            "choice_text": "Try to lift a coin before returning it (SLEIGHT OF HAND DC 15).",
-            "skill": "Sleight of Hand",
-            "base_dc": 15,
-            "success_outcome_key": "lift_coin_success",
-            "failure_outcome_key": "lift_coin_failure"
-        },
-        {
-            "choice_text": "Immediately return the pouch.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "return_pouch_honestly",
-            "failure_outcome_key": "return_pouch_honestly"
-        }
-    ],
-    "outcomes": {
-        "lift_coin_success": {"message": "Your fingers are nimble! You snag a couple of coins. The noble thanks you for returning the pouch, none the wiser.", "effects": {"character_xp_gain": 10, "gold_change": 15}},
-        "lift_coin_failure": {"message": "You fumble! The noble notices your attempt as they turn back, snatching the pouch with a glare.", "effects": {"character_xp_gain": 2, "reputation_loss": 5}},
-        "return_pouch_honestly": {"message": "The noble is grateful for your honesty and rewards you with a 5 gold tip.", "effects": {"character_xp_gain": 15, "gold_change": 5, "reputation_gain": 3}}
-    }
-})
-
-event_suspicious_onlooker = Event.from_dict({
-    "name": "Suspicious Onlooker",
-    "description": "You notice someone in a dark cloak loitering across the street, seemingly watching your shop a little too intently.",
-    "min_level": 2,
-    "dc_scaling_factor": 0.2,
-    "skill_check_options": [
-        {
-            "choice_text": "Subtly observe them without being noticed (STEALTH DC 12).",
-            "skill": "Stealth",
-            "base_dc": 12,
-            "success_outcome_key": "observe_success",
-            "failure_outcome_key": "observe_failure"
-        },
-        {
-            "choice_text": "Confront them directly.",
-            "skill": "Intimidation", # Or Persuasion, making it a different path
-            "base_dc": 11,
-            "success_outcome_key": "confront_success", # Needs new outcome
-            "failure_outcome_key": "confront_failure"  # Needs new outcome
-        },
-        {
-            "choice_text": "Ignore them.",
-            "skill": None,
-            "base_dc": 0,
-            "success_outcome_key": "ignore_onlooker",
-            "failure_outcome_key": "ignore_onlooker"
-        }
-    ],
-    "outcomes": {
-        "observe_success": {"message": "You watch them undetected. They seem to be casing your shop, but your attentiveness makes them uneasy, and they move on.", "effects": {"character_xp_gain": 15}},
-        "observe_failure": {"message": "They spot you watching them! They give you a hard stare and then quickly disappear. You feel uneasy.", "effects": {"character_xp_gain": 5, "shop_penalty": "minor_unease_1hr"}},
-        "confront_success": {"message": "You confront the onlooker. They stammer an apology, claiming to be admiring your sign, and quickly leave.", "effects": {"character_xp_gain": 10}},
-        "confront_failure": {"message": "Your confrontation makes the onlooker defensive. They scoff and walk off, muttering.", "effects": {"character_xp_gain": 5}},
-        "ignore_onlooker": {"message": "You decide to ignore them. After a while, they're gone. Hopefully, it was nothing.", "effects": {"character_xp_gain": 2}}
-    }
-})
-
-
-GAME_EVENTS.extend([
-    event_precarious_delivery,
-    event_strange_plant_growth,
-    event_pilgrims_request,
-    event_dropped_pouch,
-    event_suspicious_onlooker
-])
 
 
 if __name__ == "__main__":

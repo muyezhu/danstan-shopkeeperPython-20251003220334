@@ -232,9 +232,15 @@ class TestShop(unittest.TestCase):
     def test_reputation_gain_on_hq_sale(self):
         item_to_sell = Item(name="Exquisite Sword", description="Desc", base_value=100, item_type="weapon", quality="Legendary")
         self.shop.add_item_to_inventory(item_to_sell)
-
         initial_reputation = self.shop.reputation
-        self.shop.complete_sale_to_npc(item_to_sell.name, quality_to_sell=item_to_sell.quality)
+        
+        haggling_session = self.shop.initiate_haggling_for_item_sale(item_to_sell, npc_name="Test Buyer")
+        self.assertIsNotNone(haggling_session)
+        final_price = haggling_session['current_offer']
+        
+        sale_successful = self.shop.finalize_haggled_sale(item_to_sell, final_price)
+        self.assertTrue(sale_successful)
+
         self.assertTrue(self.shop.reputation > initial_reputation)
         # Expected: Legendary = +4 rep
         self.assertEqual(self.shop.reputation, initial_reputation + 4)
@@ -259,7 +265,14 @@ class TestShop(unittest.TestCase):
         self.assertEqual(item_to_sell.quality, "Common") # Common gives 0 quality rep bonus
 
         initial_reputation = self.shop.reputation
-        self.shop.complete_sale_to_npc(item_to_sell.name, quality_to_sell=item_to_sell.quality)
+        
+        haggling_session = self.shop.initiate_haggling_for_item_sale(item_to_sell, npc_name="Test Buyer")
+        self.assertIsNotNone(haggling_session)
+        final_price = haggling_session['current_offer']
+
+        sale_successful = self.shop.finalize_haggled_sale(item_to_sell, final_price)
+        self.assertTrue(sale_successful)
+
         # Expected: Specialized item = +1 rep
         self.assertEqual(self.shop.reputation, initial_reputation + 1)
 
@@ -269,31 +282,43 @@ class TestShop(unittest.TestCase):
 
         # Sale with 0 reputation
         self.shop.reputation = 0
-        price_low_rep = self.shop.complete_sale_to_npc(item_to_sell.name, npc_offer_percentage=0.8)
-        # Re-add item for next sale test
-        self.shop.add_item_to_inventory(Item(name="Test Gem", description="Desc", base_value=1000, item_type="gem", quality="Common"))
-
+        haggling_low_rep = self.shop.initiate_haggling_for_item_sale(item_to_sell, npc_name="Buyer 1")
+        self.assertIsNotNone(haggling_low_rep)
+        price_low_rep = haggling_low_rep['initial_offer']
 
         # Sale with high reputation
-        self.shop.reputation = 50 # 50 * 0.001 = 0.05 bonus to multiplier
-        price_high_rep = self.shop.complete_sale_to_npc(item_to_sell.name, npc_offer_percentage=0.8)
+        self.shop.reputation = 50
+        haggling_high_rep = self.shop.initiate_haggling_for_item_sale(item_to_sell, npc_name="Buyer 2")
+        self.assertIsNotNone(haggling_high_rep)
+        price_high_rep = haggling_high_rep['initial_offer']
 
         self.assertTrue(price_high_rep > price_low_rep)
 
-        # Expected math:
-        # base_price for NPC = item_value * town_mod (1.0) * shop_markup (1.2) = 1000 * 1.2 = 1200
-        # price_low_rep = 1200 * 0.8 = 960
-        # price_high_rep = 1200 * (0.8 + 50 * 0.001) = 1200 * (0.8 + 0.05) = 1200 * 0.85 = 1020
-        # (The cap is npc_offer_percentage * 1.1 = 0.8 * 1.1 = 0.88. 0.85 is within this)
-        self.assertEqual(price_low_rep, int( (1000 * 1.2) * 0.8) )
-        self.assertEqual(price_high_rep, int( (1000 * 1.2) * (0.8 + 0.05) ))
+        # Verify against the formula in shop.py
+        expected_low_rep_price = int(1000 * Shop.NPC_MIN_OFFER_PERCENTAGE)
+        
+        base_value_for_npc_offer = 1000
+        min_offer_actual = base_value_for_npc_offer * Shop.NPC_MIN_OFFER_PERCENTAGE
+        max_offer_actual = base_value_for_npc_offer * Shop.NPC_MAX_OFFER_PERCENTAGE
+        reputation_influence = (50 / Shop.MAX_REPUTATION) * (max_offer_actual - min_offer_actual)
+        expected_high_rep_price = int(min_offer_actual + reputation_influence)
+
+        self.assertEqual(price_low_rep, expected_low_rep_price)
+        self.assertEqual(price_high_rep, expected_high_rep_price)
 
 
     def test_reputation_cap(self):
-        self.shop.reputation = Shop.MAX_REPUTATION -1
+        self.shop.reputation = Shop.MAX_REPUTATION - 1
         item_to_sell = Item(name="Legendary Helm", description="Desc", base_value=100, item_type="armor", quality="Legendary") # +4 rep
         self.shop.add_item_to_inventory(item_to_sell)
-        self.shop.complete_sale_to_npc(item_to_sell.name)
+        
+        haggling_session = self.shop.initiate_haggling_for_item_sale(item_to_sell, npc_name="Test Buyer")
+        self.assertIsNotNone(haggling_session)
+        final_price = haggling_session['current_offer']
+        
+        sale_successful = self.shop.finalize_haggled_sale(item_to_sell, final_price)
+        self.assertTrue(sale_successful)
+        
         self.assertEqual(self.shop.reputation, Shop.MAX_REPUTATION)
 
     def test_shop_serialization(self):

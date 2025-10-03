@@ -39,12 +39,12 @@
         {
             "name": "UniqueNewName",
             "stats": {
-                "CHA": 9,
-                "CON": 12,
-                "DEX": 16,
-                "INT": 14,
-                "STR": 12,
-                "WIS": 12
+                "CHA": 13,
+                "CON": 13,
+                "DEX": 15,
+                "INT": 8,
+                "STR": 10,
+                "WIS": 11
             },
             "stat_bonuses": {
                 "STR": 0,

@@ -39,14 +39,15 @@ Inventory: Empty
 SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20.
 SHOP: Added Simple Dagger (Qty: 1) to inventory. Inventory slots: 2/20.
 SHOP: Added Stale Ale (Qty: 1) to inventory. Inventory slots: 3/20.
-ActionHero is due to gain 5 XP at end of day. Total pending: 5
+Shiny Pebble (Qty: 1, Quality: Common) added as new stack to ActionHero's inventory.
+ActionHero is due to gain 8 XP at end of day. Total pending: 8
   DEBUG GameTime.advance_hour: Start. Current: Day 1, 07:00. Advancing by 1 hour(s).
   DEBUG GameTime.advance_hour: End. New time: Day 1, 08:00. Days passed this call: 0.
 Town 'Starting Village' established.
 Town 'Steel Flow City' established.
 
 --- Character: ActionHero ---
-Level: 1, XP: 0 (Pending: 5)
+Level: 1, XP: 0 (Pending: 8)
 HP: 10/10, HD: 1/1
 Gold: 100
 Exhaustion: 0 (No effect)
@@ -76,7 +77,8 @@ Attributes:
 AC Bonus: 0
 Attunement Slots Used: 0/3
 Attuned Items: None
-Inventory: Empty
+Inventory:
+  - Shiny Pebble (Common)
 -------------------------
 SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20.
 SHOP: Added Simple Dagger (Qty: 1) to inventory. Inventory slots: 2/20.
@@ -281,8 +283,8 @@ Attunement Slots Used: 0/3
 Attuned Items: None
 Inventory: Empty
 -------------------------
-SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20.
-SHOP: Added Simple Dagger (Qty: 1) to inventory. Inventory slots: 2/20....
+SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20....
+SHOP: Added Simple Dagger (Qty: 1) to inventory. Inventory slots: 2/20.
 SHOP: Added Stale Ale (Qty: 1) to inventory. Inventory slots: 3/20.
 ActionHero is due to gain 1 XP at end of day. Total pending: 1
   DEBUG GameTime.advance_hour: Start. Current: Day 1, 07:00. Advancing by 1 hour(s).
@@ -447,6 +449,7 @@ SHOP: Added Simple Dagger (Qty: 1) to inventory. Inventory slots: 2/20.
 SHOP: Added Stale Ale (Qty: 1) to inventory. Inventory slots: 3/20.
   DEBUG GameTime.advance_hour: Start. Current: Day 1, 07:00. Advancing by 1 hour(s).
   DEBUG GameTime.advance_hour: End. New time: Day 1, 08:00. Days passed this call: 0.
+SHOP: Initiating haggling with Wandering Customer for 1x Stale Ale. Initial NPC offer: 0g (Shop's ideal price: 1g).
 Town 'Starting Village' established.
 Town 'Steel Flow City' established.
 
@@ -557,7 +560,9 @@ Attributes:
   Performance: +0
   Persuasion: +0
   Religion: +0
-  Sleight of Hand: +0
+  Sleight of Hand: +0.....[2025-10-02 11:01:19,782] WARNING in app: CREATE_CHARACTER_ROUTE: Character name 'TakenName' taken for user 'testuser'.
+...[2025-10-02 11:01:20,200] WARNING in app: CREATE_CHARACTER_ROUTE: Character name 'TakenName' taken for user 'testuser'.
+....
   Stealth: +0
   Survival: +0
 AC Bonus: 0
@@ -565,9 +570,7 @@ Attunement Slots Used: 0/3
 Attuned Items: None
 Inventory: Empty
 -------------------------
-SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20......[2025-06-24 16:06:08,825] WARNING in app: CREATE_CHARACTER_ROUTE: Character name 'TakenName' taken for user 'testuser'.
-...[2025-06-24 16:06:09,249] WARNING in app: CREATE_CHARACTER_ROUTE: Character name 'TakenName' taken for user 'testuser'.
-......
+SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20.
 SHOP: Added Simple Dagger (Qty: 1) to inventory. Inventory slots: 2/20.
 SHOP: Added Stale Ale (Qty: 1) to inventory. Inventory slots: 3/20.
 Town 'Starting Village' established.
@@ -768,9 +771,9 @@ HP: 11/11, HD: 1/1
 Gold: 50
 Exhaustion: 0 (No effect)
 Speed: 30
-Base Stats: {'CHA': 9, 'CON': 12, 'DEX': 16, 'INT': 14, 'STR': 12, 'WIS': 12}
+Base Stats: {'CHA': 13, 'CON': 13, 'DEX': 15, 'INT': 8, 'STR': 10, 'WIS': 11}
 Stat Bonuses: {'STR': 0, 'DEX': 0, 'CON': 0, 'INT': 0, 'WIS': 0, 'CHA': 0}
-Effective Stats: {'STR':12, 'DEX':16, 'CON':12, 'INT':14, 'WIS':12, 'CHA':9}
+Effective Stats: {'STR':10, 'DEX':15, 'CON':13, 'INT':8, 'WIS':11, 'CHA':13}
 Attributes:
   Acrobatics: -5
   Animal Handling: -5
@@ -807,28 +810,28 @@ HP: 11/11, HD: 1/1
 Gold: 50
 Exhaustion: 0 (No effect)
 Speed: 30
-Base Stats: {'CHA': 9, 'CON': 12, 'DEX': 16, 'INT': 14, 'STR': 12, 'WIS': 12}
+Base Stats: {'CHA': 13, 'CON': 13, 'DEX': 15, 'INT': 8, 'STR': 10, 'WIS': 11}
 Stat Bonuses: {'STR': 0, 'DEX': 0, 'CON': 0, 'INT': 0, 'WIS': 0, 'CHA': 0}
-Effective Stats: {'STR':12, 'DEX':16, 'CON':12, 'INT':14, 'WIS':12, 'CHA':9}
+Effective Stats: {'STR':10, 'DEX':15, 'CON':13, 'INT':8, 'WIS':11, 'CHA':13}
 Attributes:
-  Acrobatics: +3
-  Animal Handling: +1
-  Arcana: +2
-  Athletics: +1
-  Deception: -1
-  History: +2
-  Insight: +1
-  Intimidation: -1
-  Investigation: +2
-  Medicine: +1
-  Nature: +2
-  Perception: +1
-  Performance: -1
-  Persuasion: -1
-  Religion: +2
-  Sleight of Hand: +3
-  Stealth: +3
-  Survival: +1
+  Acrobatics: +2
+  Animal Handling: +0
+  Arcana: -1
+  Athletics: +0
+  Deception: +1
+  History: -1
+  Insight: +0
+  Intimidation: +1
+  Investigation: -1
+  Medicine: +0
+  Nature: -1
+  Perception: +0
+  Performance: +1
+  Persuasion: +1
+  Religion: -1
+  Sleight of Hand: +2
+  Stealth: +2
+  Survival: +0
 AC Bonus: 0
 Attunement Slots Used: 0/3
 Attuned Items: None
@@ -841,12 +844,12 @@ Town 'Starting Village' established.
 Town 'Steel Flow City' established.
 Town 'Starting Village' established.
 Town 'Steel Flow City' established.
-Town 'Starting Village' established.
+Town 'Starting Village' established.......................
 Town 'Steel Flow City' established.
 Town 'Starting Village' established.
 Town 'Steel Flow City' established.
 Town 'Starting Village' established.
-Town 'Steel Flow City' established......................
+Town 'Steel Flow City' established.
 Town 'Starting Village' established.
 Town 'Steel Flow City' established.
 Town 'Starting Village' established.
@@ -989,11 +992,11 @@ Error: Invalid ASI point distribution. Choose +2 to one stat, or +1 to two diffe
   DEX increased by 1 to 11.
   CON increased by 1 to 12.
   Max HP updated by 4 due to CON change. New Max HP: 14.
-Reapplying effects for Test Character's attuned items...
+Reapplying effects for Test Character's attuned items......................................
 ASI/Feat choice for Test Character has been made or deferred.
   Test Character applied Ability Score Increases.
   STR increased by 2 to 12.
-Reapplying effects for Test Character's attuned items.....................................
+Reapplying effects for Test Character's attuned items...
 ASI/Feat choice for Test Character has been made or deferred.
   Test Character applied Ability Score Increases.
 Applying background: Acolyte for Acolyte Char
@@ -1117,9 +1120,9 @@ Lucky Charm (Weak) (Qty: 1, Quality: Common) added as new stack to Test Player's
   Test Player Stealth check (DC 15). Roll: 3 + 1 (Attribute Score) = 4. Failure
   Test Player has Lucky Charm (Weak)! Using for reroll...
   Test Player Stealth check (DC 15). Roll: 7 + 1 (Attribute Score) = 8. Failure
-Lucky Charm of the Gods (Qty: 1, Quality: Common) added as new stack to Test Player's inventory.
+Lucky Charm of the Gods (Qty: 1, Quality: Common) added as new stack to Test Player's inventory........................
   Test Player Stealth check (DC 15). Roll: 5 + 1 (Attribute Score) = 6. Failure
-  Test Player has Lucky Charm of the Gods! Using for reroll..........................
+  Test Player has Lucky Charm of the Gods! Using for reroll...
   Lucky Charm of the Gods consumed.
   Test Player Stealth check (DC 15). Roll: 15 + 1 (Attribute Score) = 16. Success
   Test Player Stealth check (DC 15). Roll: 8 + 1 (Attribute Score) = 9. Failure
@@ -1334,9 +1337,9 @@ AC Bonus: 0
 Attunement Slots Used: 0/3
 Attuned Items: None
 Inventory: Empty
--------------------------
+-------------------------.....
 SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20.
-SHOP: Added Simple Dagger (Qty: 1) to inventory. Inventory slots: 2/20......
+SHOP: Added Simple Dagger (Qty: 1) to inventory. Inventory slots: 2/20.
 SHOP: Added Stale Ale (Qty: 1) to inventory. Inventory slots: 3/20.
 Iron Ingot (Qty: 20, Quality: Common) added as new stack to Test Player's inventory.
 Leather Straps (Qty: 10, Quality: Common) added as new stack to Test Player's inventory.
@@ -1445,6 +1448,7 @@ Test Player is due to gain 10 XP at end of day. Total pending: 10
 Test Player is due to gain 15 XP at end of day. Total pending: 25
   DEBUG GameTime.advance_hour: Start. Current: Day 1, 08:00. Advancing by 1 hour(s).
   DEBUG GameTime.advance_hour: End. New time: Day 1, 09:00. Days passed this call: 0.
+SHOP: Initiating haggling with Wandering Customer for 1x Stale Ale. Initial NPC offer: 0g (Shop's ideal price: 1g).
 Town 'Starting Village' established.
 Town 'Steel Flow City' established.
 
@@ -1544,7 +1548,7 @@ HP: 0/0, HD: 1/1
 Gold: 20000
 Exhaustion: 0 (No effect)
 Speed: 30
-Base Stats: {'STR': 0, 'DEX': 0, 'CON': 0, 'INT': 0, 'WIS': 0, 'CHA': 0}
+Base Stats: {'STR': 0, 'DEX': 0, 'CON': 0, 'INT': 0, 'WIS': 0, 'CHA': 0}....
 Stat Bonuses: {'STR': 0, 'DEX': 0, 'CON': 0, 'INT': 0, 'WIS': 0, 'CHA': 0}
 Effective Stats: {'STR':0, 'DEX':0, 'CON':0, 'INT':0, 'WIS':0, 'CHA':0}
 Attributes:
@@ -1554,7 +1558,7 @@ Attributes:
   Athletics: -5
   Deception: -5
   History: -5
-  Insight: -5....
+  Insight: -5
   Intimidation: -5
   Investigation: -5
   Medicine: -5
@@ -1629,9 +1633,6 @@ Leather Straps (Qty: 10, Quality: Common) added as new stack to Test Player's in
 Steel Ingot (Qty: 10, Quality: Common) added as new stack to Test Player's inventory.
 Oak Wood (Qty: 5, Quality: Common) added as new stack to Test Player's inventory.
 Sunpetal (Qty: 2, Quality: Common) added as new stack to Test Player's inventory.
-Test Player is due to gain 1 XP at end of day. Total pending: 1
-  DEBUG GameTime.advance_hour: Start. Current: Day 1, 07:00. Advancing by 1 hour(s).
-  DEBUG GameTime.advance_hour: End. New time: Day 1, 08:00. Days passed this call: 0.
 Town 'Starting Village' established.
 Town 'Steel Flow City' established.
 
@@ -1963,10 +1964,12 @@ SHOP: Added NPC Bait (Qty: 1) to inventory. Inventory slots: 1/20.
 Test Player is due to gain 1 XP at end of day. Total pending: 2
   DEBUG GameTime.advance_hour: Start. Current: Day 1, 08:00. Advancing by 1 hour(s).
   DEBUG GameTime.advance_hour: End. New time: Day 1, 09:00. Days passed this call: 0.
+SHOP: Initiating haggling with Wandering Customer for 1x NPC Bait. Initial NPC offer: 7g (Shop's ideal price: 12g).
 SHOP: Added NPC Bait (Qty: 1) to inventory. Inventory slots: 1/20.
 Test Player is due to gain 1 XP at end of day. Total pending: 3
   DEBUG GameTime.advance_hour: Start. Current: Day 1, 09:00. Advancing by 1 hour(s).
   DEBUG GameTime.advance_hour: End. New time: Day 1, 10:00. Days passed this call: 0.
+SHOP: Initiating haggling with Wandering Customer for 1x NPC Bait. Initial NPC offer: 9g (Shop's ideal price: 12g).
 SHOP: Added NPC Bait (Qty: 1) to inventory. Inventory slots: 1/20.
 Test Player is due to gain 1 XP at end of day. Total pending: 4
   DEBUG GameTime.advance_hour: Start. Current: Day 1, 10:00. Advancing by 1 hour(s).
@@ -1985,7 +1988,7 @@ Stat Bonuses: {'STR': 0, 'DEX': 0, 'CON': 0, 'INT': 0, 'WIS': 0, 'CHA': 0}
 Effective Stats: {'STR':0, 'DEX':0, 'CON':0, 'INT':0, 'WIS':0, 'CHA':0}
 Attributes:
   Acrobatics: -5
-  Animal Handling: -5
+  Animal Handling: -5..............
   Arcana: -5
   Athletics: -5
   Deception: -5
@@ -1999,7 +2002,7 @@ Attributes:
   Performance: -5
   Persuasion: -5
   Religion: -5
-  Sleight of Hand: -5...............
+  Sleight of Hand: -5
   Stealth: -5
   Survival: -5
 AC Bonus: 0
@@ -2209,15 +2212,15 @@ SHOP: The Test Shop's specialization set to: Blacksmith
 SHOP: The Test Shop's specialization set to: Alchemist
 SHOP: The Test Shop's specialization set to: General Store
 Town 'Test Town' established.
-SHOP: Critical Failure! Crafted Minor Healing Potion resulted in Common quality (down from Uncommon).
-SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20.
-Town 'Test Town' established.
-SHOP: Critical Success! Crafted Minor Healing Potion resulted in Uncommon quality (up from Common)................
+SHOP: Critical Failure! Crafted Minor Healing Potion resulted in Common quality (down from Uncommon).................
 ----------------------------------------------------------------------
-Ran 142 tests in 3.779s
+Ran 142 tests in 3.641s
 
 OK
 
+SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20.
+Town 'Test Town' established.
+SHOP: Critical Success! Crafted Minor Healing Potion resulted in Uncommon quality (up from Common).
 SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20.
 Town 'Test Town' established.
 SHOP: Added Minor Healing Potion (Qty: 1) to inventory. Inventory slots: 1/20.
@@ -2257,17 +2260,24 @@ SHOP: Cannot add OverflowItem. Inventory is full (20/20 slots).
 SHOP: Stacked 5x LastNewItem (Total: 6). Inventory slots: 20/20.
 Town 'Test Town' established.
 SHOP: Added Legendary Helm (Qty: 1) to inventory. Inventory slots: 1/20.
-SHOP: Selling Legendary Legendary Helm improved your shop's reputation to 100 (+1).
+SHOP: Initiating haggling with Test Buyer for 1x Legendary Helm. Initial NPC offer: 898g (Shop's ideal price: 1200g).
+SHOP: Selling Legendary Legendary Helm improved shop reputation to 100 (+1).
+SHOP: Successfully sold Legendary Helm for 898g after haggling.
 Town 'Test Town' established.
 SHOP: Added Test Gem (Qty: 1) to inventory. Inventory slots: 1/20.
-SHOP: Added Test Gem (Qty: 1) to inventory. Inventory slots: 1/20.
+SHOP: Initiating haggling with Buyer 1 for 1x Test Gem. Initial NPC offer: 700g (Shop's ideal price: 1200g).
+SHOP: Initiating haggling with Buyer 2 for 1x Test Gem. Initial NPC offer: 800g (Shop's ideal price: 1200g).
 Town 'Test Town' established.
 SHOP: Added Exquisite Sword (Qty: 1) to inventory. Inventory slots: 1/20.
-SHOP: Selling Legendary Exquisite Sword improved your shop's reputation to 4 (+4).
+SHOP: Initiating haggling with Test Buyer for 1x Exquisite Sword. Initial NPC offer: 700g (Shop's ideal price: 1200g).
+SHOP: Selling Legendary Exquisite Sword improved shop reputation to 4 (+4).
+SHOP: Successfully sold Exquisite Sword for 700g after haggling.
 Town 'Test Town' established.
 SHOP: The Test Shop's specialization set to: Blacksmith
 SHOP: Added Iron Armor (Qty: 1) to inventory. Inventory slots: 1/20.
-SHOP: Selling Common Iron Armor improved your shop's reputation to 1 (+1).
+SHOP: Initiating haggling with Test Buyer for 1x Iron Armor. Initial NPC offer: 35g (Shop's ideal price: 60g).
+SHOP: Selling Common Iron Armor improved shop reputation to 1 (+1).
+SHOP: Successfully sold Iron Armor for 35g after haggling.
 Town 'Test Town' established.
 SHOP: The Test Shop's specialization set to: Blacksmith
 SHOP: Invalid specialization type 'InvalidSpec'. Shop specialization remains Blacksmith.

@@ -160,16 +160,22 @@ class TestGameManager(unittest.TestCase):
         self.player.gold = initial_gold
         self.player.inventory = [] # Clear inventory
 
-        # Ensure the NPC exists in the current town (default is Starting Village)
-        # Add Hemlock if not present for some reason (though default setup should have him)
+        # Ensure the NPC exists in the current town
         if not any(npc['name'] == "Old Man Hemlock" for npc in self.gm.current_town.unique_npc_crafters):
             self.gm.current_town.unique_npc_crafters.append({
                 "name": "Old Man Hemlock", "specialty": "Herbalism", "services": [], "dialogue": []
             })
 
-
         with patch('random.random', return_value=0.99): # Prevent other random events
-            self.gm.perform_hourly_action("buy_from_npc", {"npc_name": "Old Man Hemlock", "item_name": "Sunpetal", "quantity": quantity_to_buy})
+            # Step 1: Initiate the purchase, which starts the haggle
+            result = self.gm.perform_hourly_action("buy_from_npc", {"npc_name": "Old Man Hemlock", "item_name": "Sunpetal", "quantity": quantity_to_buy})
+            self.assertEqual(result['type'], 'haggling_pending')
+            self.assertIsNotNone(self.gm.active_haggling_session)
+            self.assertEqual(self.player.gold, initial_gold) # Gold should not change yet
+
+            # Step 2: Accept the haggle offer
+            result_accept = self.gm.perform_hourly_action("PROCESS_PLAYER_HAGGLE_CHOICE_BUY", {"haggle_choice": "accept"})
+            self.assertEqual(result_accept['type'], 'action_complete')
 
         self.assertEqual(self.player.gold, initial_gold - expected_cost)
         bought_sunpetal = next((item for item in self.player.inventory if item.name == "Sunpetal"), None)
@@ -245,14 +251,14 @@ class TestGameManager(unittest.TestCase):
         self.gm.shop.reputation = 0
         self.gm.shop.inventory = [] # Clear inventory
         self.gm.shop.add_item_to_inventory(Item(**item_to_sell_info))
-        # For "wait" action: 1. base_event_chance, 2. npc_buy_chance, 3. customer_interaction_chance
         mock_random_roll.side_effect = [0.99, 0.25, 0.99] # Generic event(no), NPC buy(no), Customer interaction(no)
         initial_shop_gold = self.gm.shop.gold
-        with patch.object(self.gm.shop, 'complete_sale_to_npc', wraps=self.gm.shop.complete_sale_to_npc) as spy_sale1, \
+        with patch.object(self.gm.shop, 'initiate_haggling_for_item_sale', wraps=self.gm.shop.initiate_haggling_for_item_sale) as spy_haggle1, \
              patch('shopkeeperPython.game.game_manager.EventManager.trigger_random_event', return_value=None), \
              patch('shopkeeperPython.game.game_manager.GameManager._handle_customer_interaction'):
-            self.gm.perform_hourly_action("wait")
-            spy_sale1.assert_not_called()
+            result = self.gm.perform_hourly_action("wait")
+            spy_haggle1.assert_not_called()
+            self.assertEqual(result['type'], 'action_complete') # No haggling pending
         self.assertEqual(self.gm.shop.gold, initial_shop_gold)
 
         # Case 2: Low reputation (0), low random roll (sale attempt)
@@ -261,15 +267,15 @@ class TestGameManager(unittest.TestCase):
         self.gm.shop.add_item_to_inventory(Item(**item_to_sell_info))
         initial_shop_gold = self.gm.shop.gold
         initial_inv_count = len(self.gm.shop.inventory) # Should be 1
-        # For "wait" action: 1. base_event_chance, 2. npc_buy_chance, 3. customer_interaction_chance
         mock_random_roll.side_effect = [0.99, 0.05, 0.99] # Generic event(no), NPC buy(yes), Customer interaction(no)
-        with patch.object(self.gm.shop, 'complete_sale_to_npc', wraps=self.gm.shop.complete_sale_to_npc) as spy_sale2, \
+        with patch.object(self.gm.shop, 'initiate_haggling_for_item_sale', wraps=self.gm.shop.initiate_haggling_for_item_sale) as spy_haggle2, \
              patch('shopkeeperPython.game.game_manager.EventManager.trigger_random_event', return_value=None), \
              patch('shopkeeperPython.game.game_manager.GameManager._handle_customer_interaction'):
-            self.gm.perform_hourly_action("wait")
-            spy_sale2.assert_called_once()
-        self.assertTrue(self.gm.shop.gold > initial_shop_gold)
-        self.assertEqual(len(self.gm.shop.inventory), initial_inv_count - 1)
+            result = self.gm.perform_hourly_action("wait")
+            spy_haggle2.assert_called_once()
+            self.assertEqual(result['type'], 'haggling_pending')
+        self.assertEqual(self.gm.shop.gold, initial_shop_gold)
+        self.assertEqual(len(self.gm.shop.inventory), initial_inv_count)
 
         # Case 3: High reputation (100), roll that would fail for low rep but pass for high rep
         self.gm.shop.reputation = 100
@@ -277,28 +283,29 @@ class TestGameManager(unittest.TestCase):
         self.gm.shop.add_item_to_inventory(Item(**item_to_sell_info))
         initial_shop_gold = self.gm.shop.gold
         initial_inv_count = len(self.gm.shop.inventory) # Should be 1
-        # For "wait" action: 1. base_event_chance, 2. npc_buy_chance, 3. customer_interaction_chance
-        mock_random_roll.side_effect = [0.99, 0.15, 0.99] # Generic event(no), NPC buy(yes, 0.15 < 0.2), Customer interaction(no)
-        with patch.object(self.gm.shop, 'complete_sale_to_npc', wraps=self.gm.shop.complete_sale_to_npc) as spy_sale3, \
+        # final_npc_buy_chance = 0.10 (base) + min(100 * 0.001, 0.20) = 0.10 + 0.10 = 0.20
+        mock_random_roll.side_effect = [0.99, 0.15, 0.99] # Generic event(no), NPC buy(yes, 0.15 < 0.20), Customer interaction(no)
+        with patch.object(self.gm.shop, 'initiate_haggling_for_item_sale', wraps=self.gm.shop.initiate_haggling_for_item_sale) as spy_haggle3, \
              patch('shopkeeperPython.game.game_manager.EventManager.trigger_random_event', return_value=None), \
              patch('shopkeeperPython.game.game_manager.GameManager._handle_customer_interaction'):
-            self.gm.perform_hourly_action("wait")
-            spy_sale3.assert_called_once()
-        self.assertTrue(self.gm.shop.gold > initial_shop_gold)
-        self.assertEqual(len(self.gm.shop.inventory), initial_inv_count - 1)
+            result = self.gm.perform_hourly_action("wait")
+            spy_haggle3.assert_called_once()
+            self.assertEqual(result['type'], 'haggling_pending')
+        self.assertEqual(self.gm.shop.gold, initial_shop_gold)
+        self.assertEqual(len(self.gm.shop.inventory), initial_inv_count)
 
         # Case 4: High reputation (100), roll that would fail even for high rep
         self.gm.shop.reputation = 100
         self.gm.shop.inventory = []
         self.gm.shop.add_item_to_inventory(Item(**item_to_sell_info))
         initial_shop_gold = self.gm.shop.gold
-        # For "wait" action: 1. base_event_chance, 2. npc_buy_chance, 3. customer_interaction_chance
-        mock_random_roll.side_effect = [0.99, 0.28, 0.99] # Generic event(no), NPC buy(no, 0.28 > 0.2), Customer interaction(no)
-        with patch.object(self.gm.shop, 'complete_sale_to_npc', wraps=self.gm.shop.complete_sale_to_npc) as spy_sale4, \
+        mock_random_roll.side_effect = [0.99, 0.28, 0.99] # Generic event(no), NPC buy(no, 0.28 > 0.20), Customer interaction(no)
+        with patch.object(self.gm.shop, 'initiate_haggling_for_item_sale', wraps=self.gm.shop.initiate_haggling_for_item_sale) as spy_haggle4, \
              patch('shopkeeperPython.game.game_manager.EventManager.trigger_random_event', return_value=None), \
              patch('shopkeeperPython.game.game_manager.GameManager._handle_customer_interaction'):
-            self.gm.perform_hourly_action("wait")
-            spy_sale4.assert_not_called()
+            result = self.gm.perform_hourly_action("wait")
+            spy_haggle4.assert_not_called()
+            self.assertEqual(result['type'], 'action_complete')
         self.assertEqual(self.gm.shop.gold, initial_shop_gold)
 
     def test_perform_action_rest_short_success(self):
@@ -453,7 +460,8 @@ class TestGameManager(unittest.TestCase):
         initial_journal_len = len(self.player.journal)
         initial_boost = self.gm.shop.temporary_customer_boost
 
-        self.gm.perform_hourly_action("post_advertisements")
+        with patch('random.random', return_value=0.99): # Mock to ensure NPC buy chance fails
+            self.gm.perform_hourly_action("post_advertisements")
 
         self.assertIn(f"{self.player.name} posts advertisements for '{self.gm.shop.name}'", self.test_output_stream.getvalue())
         # The specific phrase "Hopefully, this will attract more customers!" is part of the journal outcome,
