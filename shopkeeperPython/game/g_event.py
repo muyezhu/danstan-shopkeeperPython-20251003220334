@@ -124,11 +124,10 @@ class EventManager:
             selected_event = random.choice(unseen_today_events)
             # print(f"DEBUG: Selected from unseen events. Pool size: {len(unseen_today_events)}")
         elif seen_today_events:
-            # If all possible events have been seen today, choose from them
-            # This still allows events if the pool is small and all have occurred
-            self.game_manager._print("EventManager: All available events for this trigger have already occurred today. Repeating an event.")
-            selected_event = random.choice(seen_today_events)
-            # print(f"DEBUG: Selected from seen_today_events as fallback. Pool size: {len(seen_today_events)}")
+            # If all possible events have been seen today, NO EVENT triggers
+            # This prevents repetition within the same day completely
+            self.game_manager._print(f"EventManager: All {len(possible_events)} available events have occurred today. No event will trigger to prevent repetition.")
+            return None
         else:
             # This case should ideally not be reached if possible_events was not empty.
             self.game_manager._print("EventManager: No events available after filtering for today's history (this shouldn't happen if possible_events initially had items).")
@@ -1009,6 +1008,572 @@ GAME_EVENTS.extend([
     event_pilgrims_request,
     event_dropped_pouch,
     event_suspicious_onlooker
+])
+
+# --- Additional diverse events to prevent repetition ---
+
+event_street_performer = Event.from_dict({
+    "name": "Street Performer",
+    "description": "A juggler sets up right outside your shop, drawing a small crowd that blocks your entrance.",
+    "min_level": 1,
+    "dc_scaling_factor": 0.1,
+    "skill_check_options": [
+        {
+            "choice_text": "Join the performance to redirect the crowd (PERFORMANCE DC 12).",
+            "skill": "Performance",
+            "base_dc": 12,
+            "success_outcome_key": "join_performance_success",
+            "failure_outcome_key": "join_performance_failure"
+        },
+        {
+            "choice_text": "Politely ask them to move (PERSUASION DC 10).",
+            "skill": "Persuasion",
+            "base_dc": 10,
+            "success_outcome_key": "ask_move_success",
+            "failure_outcome_key": "ask_move_failure"
+        },
+        {
+            "choice_text": "Offer them 5 gold to perform elsewhere.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "pay_to_leave",
+            "failure_outcome_key": "pay_to_leave"
+        },
+        {
+            "choice_text": "Wait for them to finish.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "wait_it_out",
+            "failure_outcome_key": "wait_it_out"
+        }
+    ],
+    "outcomes": {
+        "join_performance_success": {"message": "Your impromptu duet delights the crowd! They applaud and several enter your shop afterward.", "effects": {"character_xp_gain": 20, "gold_change": 15}},
+        "join_performance_failure": {"message": "Your attempt to join in disrupts the show. The performer and crowd disperse, annoyed.", "effects": {"character_xp_gain": 5, "reputation_loss": 2}},
+        "ask_move_success": {"message": "The performer graciously moves down the street, winking as they go.", "effects": {"character_xp_gain": 10}},
+        "ask_move_failure": {"message": "The performer ignores you, continuing their act for another hour.", "effects": {"character_xp_gain": 3, "gold_change": -10}},
+        "pay_to_leave": {"message": "The performer happily takes your gold and moves to a busier corner.", "effects": {"gold_change": -5, "character_xp_gain": 5}},
+        "wait_it_out": {"message": "After an hour, the performance ends. You lost some business but enjoyed the show.", "effects": {"character_xp_gain": 2, "gold_change": -8}}
+    }
+})
+
+event_lost_child = Event.from_dict({
+    "name": "Lost Child",
+    "description": "A tearful child wanders into your shop, looking for their parents.",
+    "min_level": 1,
+    "dc_scaling_factor": 0.0,
+    "skill_check_options": [
+        {
+            "choice_text": "Calm the child and help them remember where they last saw their parents (PERSUASION DC 11).",
+            "skill": "Persuasion",
+            "base_dc": 11,
+            "success_outcome_key": "calm_child_success",
+            "failure_outcome_key": "calm_child_failure"
+        },
+        {
+            "choice_text": "Search the nearby streets for the parents (INVESTIGATION DC 12).",
+            "skill": "Investigation",
+            "base_dc": 12,
+            "success_outcome_key": "find_parents_success",
+            "failure_outcome_key": "find_parents_failure"
+        },
+        {
+            "choice_text": "Give them a sweet and wait for the parents to find them.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "wait_with_child",
+            "failure_outcome_key": "wait_with_child"
+        }
+    ],
+    "outcomes": {
+        "calm_child_success": {"message": "The child remembers their parents were at the bakery. You reunite them quickly!", "effects": {"character_xp_gain": 15, "reputation_gain": 5}},
+        "calm_child_failure": {"message": "The child cries harder. Eventually, the town guard helps find the parents.", "effects": {"character_xp_gain": 5}},
+        "find_parents_success": {"message": "You spot the frantic parents two streets over. They're incredibly grateful!", "effects": {"character_xp_gain": 20, "gold_change": 10, "reputation_gain": 3}},
+        "find_parents_failure": {"message": "You can't find them, but they eventually show up at your shop.", "effects": {"character_xp_gain": 8}},
+        "wait_with_child": {"message": "After an hour, the relieved parents arrive. They thank you for your patience.", "effects": {"character_xp_gain": 10, "reputation_gain": 2}}
+    }
+})
+
+event_rival_merchant = Event.from_dict({
+    "name": "Rival Merchant Challenge",
+    "description": "A competing merchant stops by and loudly proclaims their goods are superior to yours.",
+    "min_level": 2,
+    "dc_scaling_factor": 0.3,
+    "skill_check_options": [
+        {
+            "choice_text": "Challenge them to a quality comparison (INVESTIGATION DC 13).",
+            "skill": "Investigation",
+            "base_dc": 13,
+            "success_outcome_key": "quality_compare_success",
+            "failure_outcome_key": "quality_compare_failure"
+        },
+        {
+            "choice_text": "Intimidate them into leaving (INTIMIDATION DC 14).",
+            "skill": "Intimidation",
+            "base_dc": 14,
+            "success_outcome_key": "intimidate_rival_success",
+            "failure_outcome_key": "intimidate_rival_failure"
+        },
+        {
+            "choice_text": "Propose a friendly business partnership instead (PERSUASION DC 15).",
+            "skill": "Persuasion",
+            "base_dc": 15,
+            "success_outcome_key": "partnership_success",
+            "failure_outcome_key": "partnership_failure"
+        },
+        {
+            "choice_text": "Ignore their boasting.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "ignore_rival",
+            "failure_outcome_key": "ignore_rival"
+        }
+    ],
+    "outcomes": {
+        "quality_compare_success": {"message": "Your superior craftsmanship is obvious! The rival leaves embarrassed while customers flock to you.", "effects": {"character_xp_gain": 25, "gold_change": 30, "reputation_gain": 5}},
+        "quality_compare_failure": {"message": "The comparison is inconclusive. Some customers seem swayed by the rival's claims.", "effects": {"character_xp_gain": 10, "gold_change": -15}},
+        "intimidate_rival_success": {"message": "Your fierce glare sends them scurrying. Word spreads that you don't tolerate nonsense.", "effects": {"character_xp_gain": 20, "reputation_gain": 2}},
+        "intimidate_rival_failure": {"message": "They laugh at your attempt. 'Is that the best you can do?'", "effects": {"character_xp_gain": 5, "reputation_loss": 3}},
+        "partnership_success": {"message": "Surprisingly, they agree! You establish a mutually beneficial supply arrangement.", "effects": {"character_xp_gain": 30, "gold_change": 20}},
+        "partnership_failure": {"message": "They scoff at your offer and storm out.", "effects": {"character_xp_gain": 8}},
+        "ignore_rival": {"message": "You continue your work. The rival eventually gets bored and leaves.", "effects": {"character_xp_gain": 3}}
+    }
+})
+
+event_mysterious_package = Event.from_dict({
+    "name": "Mysterious Package",
+    "description": "An unmarked package is left at your doorstep with no return address.",
+    "min_level": 1,
+    "dc_scaling_factor": 0.2,
+    "skill_check_options": [
+        {
+            "choice_text": "Carefully examine it for traps or danger (INVESTIGATION DC 13).",
+            "skill": "Investigation",
+            "base_dc": 13,
+            "success_outcome_key": "examine_package_success",
+            "failure_outcome_key": "examine_package_failure"
+        },
+        {
+            "choice_text": "Use magic to detect any enchantments (ARCANA DC 12).",
+            "skill": "Arcana",
+            "base_dc": 12,
+            "success_outcome_key": "detect_magic_success",
+            "failure_outcome_key": "detect_magic_failure"
+        },
+        {
+            "choice_text": "Open it immediately.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "open_immediately",
+            "failure_outcome_key": "open_immediately"
+        },
+        {
+            "choice_text": "Turn it over to the town guard.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "give_to_guards",
+            "failure_outcome_key": "give_to_guards"
+        }
+    ],
+    "outcomes": {
+        "examine_package_success": {"message": "You find a hidden compartment with a thank-you note and gold from someone you helped!", "effects": {"character_xp_gain": 20, "gold_change": 25}},
+        "examine_package_failure": {"message": "You can't determine anything special about it. Opening reveals old books.", "effects": {"character_xp_gain": 8, "item_reward": {"name": "Old History Book", "quantity": 1, "description": "Dusty but informative.", "base_value": 10, "item_type": "book", "quality": "Common"}}},
+        "detect_magic_success": {"message": "You sense benign magic! Inside is a minor enchanted trinket.", "effects": {"character_xp_gain": 25, "item_reward": {"name": "Glowing Pebble", "quantity": 1, "description": "Provides dim light.", "base_value": 30, "item_type": "magical", "quality": "Uncommon"}}},
+        "detect_magic_failure": {"message": "You sense nothing unusual. The package contains dried herbs.", "effects": {"character_xp_gain": 5, "item_reward": {"name": "Dried Herbs", "quantity": 3, "description": "Aromatic cooking herbs.", "base_value": 5, "item_type": "ingredient", "quality": "Common"}}},
+        "open_immediately": {"message": "Inside is a beautiful scarf and an anonymous admirer's note!", "effects": {"character_xp_gain": 10, "item_reward": {"name": "Fine Silk Scarf", "quantity": 1, "description": "Soft and elegant.", "base_value": 20, "item_type": "clothing", "quality": "Uncommon"}}},
+        "give_to_guards": {"message": "The guards thank you for your caution. They later report it was harmless crafting supplies.", "effects": {"character_xp_gain": 5, "reputation_gain": 2}}
+    }
+})
+
+event_recipe_exchange = Event.from_dict({
+    "name": "Recipe Exchange",
+    "description": "An elderly cook offers to trade a family recipe for one of your shop's specialties.",
+    "min_level": 1,
+    "dc_scaling_factor": 0.1,
+    "skill_check_options": [
+        {
+            "choice_text": "Share your best recipe honestly.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "honest_exchange",
+            "failure_outcome_key": "honest_exchange"
+        },
+        {
+            "choice_text": "Try to pass off a mediocre recipe as special (DECEPTION DC 13).",
+            "skill": "Deception",
+            "base_dc": 13,
+            "success_outcome_key": "deception_success",
+            "failure_outcome_key": "deception_failure"
+        },
+        {
+            "choice_text": "Politely decline the exchange.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "decline_exchange",
+            "failure_outcome_key": "decline_exchange"
+        }
+    ],
+    "outcomes": {
+        "honest_exchange": {"message": "The cook is delighted! They share a recipe that attracts new customers.", "effects": {"character_xp_gain": 20, "shop_buff": "recipe_bonus_2hr"}},
+        "deception_success": {"message": "The cook doesn't notice your deception and shares their recipe anyway.", "effects": {"character_xp_gain": 15, "shop_buff": "recipe_bonus_1hr"}},
+        "deception_failure": {"message": "The cook sees through your ruse. 'You insult my experience!' They storm off.", "effects": {"character_xp_gain": 3, "reputation_loss": 3}},
+        "decline_exchange": {"message": "The cook nods understandingly and wishes you well.", "effects": {"character_xp_gain": 2}}
+    }
+})
+
+event_apprentice_request = Event.from_dict({
+    "name": "Apprentice Request",
+    "description": "A young person eagerly asks to become your apprentice for the day.",
+    "min_level": 2,
+    "dc_scaling_factor": 0.2,
+    "skill_check_options": [
+        {
+            "choice_text": "Test their aptitude with a simple task (INSIGHT DC 12).",
+            "skill": "Insight",
+            "base_dc": 12,
+            "success_outcome_key": "test_apprentice_success",
+            "failure_outcome_key": "test_apprentice_failure"
+        },
+        {
+            "choice_text": "Accept them immediately and teach them.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "accept_apprentice",
+            "failure_outcome_key": "accept_apprentice"
+        },
+        {
+            "choice_text": "Decline - you work alone.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "decline_apprentice",
+            "failure_outcome_key": "decline_apprentice"
+        }
+    ],
+    "outcomes": {
+        "test_apprentice_success": {"message": "They show real talent! Their help increases your productivity significantly.", "effects": {"character_xp_gain": 25, "gold_change": 20}},
+        "test_apprentice_failure": {"message": "They mean well but lack skill. You spend more time teaching than working.", "effects": {"character_xp_gain": 10, "gold_change": -5}},
+        "accept_apprentice": {"message": "They're eager if clumsy. They break something but learn from it.", "effects": {"character_xp_gain": 15, "gold_change": -10, "reputation_gain": 2}},
+        "decline_apprentice": {"message": "They look disappointed but understand.", "effects": {"character_xp_gain": 2}}
+    }
+})
+
+event_festival_preparation = Event.from_dict({
+    "name": "Festival Preparation",
+    "description": "The town is preparing for a festival and needs merchant contributions.",
+    "min_level": 1,
+    "dc_scaling_factor": 0.15,
+    "skill_check_options": [
+        {
+            "choice_text": "Donate 20 gold to the festival fund.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "donate_gold",
+            "failure_outcome_key": "donate_gold"
+        },
+        {
+            "choice_text": "Volunteer to help decorate (ATHLETICS DC 11).",
+            "skill": "Athletics",
+            "base_dc": 11,
+            "success_outcome_key": "decorate_success",
+            "failure_outcome_key": "decorate_failure"
+        },
+        {
+            "choice_text": "Offer to provide goods at a discount (PERSUASION DC 12 to negotiate terms).",
+            "skill": "Persuasion",
+            "base_dc": 12,
+            "success_outcome_key": "goods_deal_success",
+            "failure_outcome_key": "goods_deal_failure"
+        },
+        {
+            "choice_text": "Claim you're too busy to help.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "too_busy",
+            "failure_outcome_key": "too_busy"
+        }
+    ],
+    "outcomes": {
+        "donate_gold": {"message": "Your generosity is appreciated! You're recognized as a festival sponsor.", "effects": {"gold_change": -20, "character_xp_gain": 15, "reputation_gain": 5}},
+        "decorate_success": {"message": "Your decorating skills impress everyone! The festival committee gives you a prime vendor spot.", "effects": {"character_xp_gain": 20, "shop_buff": "festival_prime_spot"}},
+        "decorate_failure": {"message": "You try to help but accidentally break some decorations.", "effects": {"character_xp_gain": 5, "gold_change": -8}},
+        "goods_deal_success": {"message": "You negotiate a fair deal that helps the festival and brings you customers.", "effects": {"character_xp_gain": 18, "gold_change": 15}},
+        "goods_deal_failure": {"message": "The committee wants too much. You withdraw your offer.", "effects": {"character_xp_gain": 5}},
+        "too_busy": {"message": "The organizers seem disappointed. Some townsfolk notice your lack of community spirit.", "effects": {"character_xp_gain": 1, "reputation_loss": 2}}
+    }
+})
+
+event_scholars_inquiry = Event.from_dict({
+    "name": "Scholar's Inquiry",
+    "description": "A traveling scholar asks about any unusual items or local legends you might know.",
+    "min_level": 2,
+    "dc_scaling_factor": 0.25,
+    "skill_check_options": [
+        {
+            "choice_text": "Share your knowledge of local history (HISTORY DC 14).",
+            "skill": "History",
+            "base_dc": 14,
+            "success_outcome_key": "history_success",
+            "failure_outcome_key": "history_failure"
+        },
+        {
+            "choice_text": "Make up an elaborate tale (DECEPTION DC 13).",
+            "skill": "Deception",
+            "base_dc": 13,
+            "success_outcome_key": "tale_success",
+            "failure_outcome_key": "tale_failure"
+        },
+        {
+            "choice_text": "Admit you don't know much.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "admit_ignorance",
+            "failure_outcome_key": "admit_ignorance"
+        }
+    ],
+    "outcomes": {
+        "history_success": {"message": "The scholar is fascinated! They share valuable research notes with you.", "effects": {"character_xp_gain": 30, "item_reward": {"name": "Scholar's Notes", "quantity": 1, "description": "Contains useful information.", "base_value": 25, "item_type": "book", "quality": "Uncommon"}}},
+        "history_failure": {"message": "Your facts are muddled. The scholar politely corrects you.", "effects": {"character_xp_gain": 8}},
+        "tale_success": {"message": "The scholar believes your story and excitedly takes notes!", "effects": {"character_xp_gain": 20}},
+        "tale_failure": {"message": "The scholar sees through your fabrication. 'Interesting fiction, but hardly factual.'", "effects": {"character_xp_gain": 5, "reputation_loss": 1}},
+        "admit_ignorance": {"message": "The scholar appreciates your honesty and shares some interesting facts.", "effects": {"character_xp_gain": 10}}
+    }
+})
+
+event_guild_inspector = Event.from_dict({
+    "name": "Guild Inspector Visit",
+    "description": "A merchant guild inspector arrives for a surprise quality check.",
+    "min_level": 3,
+    "dc_scaling_factor": 0.3,
+    "skill_check_options": [
+        {
+            "choice_text": "Show them your best work proudly.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "show_best_work",
+            "failure_outcome_key": "show_best_work"
+        },
+        {
+            "choice_text": "Try to hide substandard goods (SLEIGHT OF HAND DC 14).",
+            "skill": "Sleight of Hand",
+            "base_dc": 14,
+            "success_outcome_key": "hide_goods_success",
+            "failure_outcome_key": "hide_goods_failure"
+        },
+        {
+            "choice_text": "Attempt to bribe the inspector (PERSUASION DC 16).",
+            "skill": "Persuasion",
+            "base_dc": 16,
+            "success_outcome_key": "bribe_success",
+            "failure_outcome_key": "bribe_failure"
+        }
+    ],
+    "outcomes": {
+        "show_best_work": {"message": "The inspector is impressed with your quality and honesty. You receive a commendation!", "effects": {"character_xp_gain": 25, "reputation_gain": 8}},
+        "hide_goods_success": {"message": "You successfully conceal the inferior items. The inspection goes smoothly.", "effects": {"character_xp_gain": 15}},
+        "hide_goods_failure": {"message": "The inspector catches you hiding goods! They issue a warning.", "effects": {"character_xp_gain": 5, "reputation_loss": 5, "gold_change": -30}},
+        "bribe_success": {"message": "The inspector accepts your 'gift' and gives a glowing report.", "effects": {"character_xp_gain": 10, "gold_change": -25}},
+        "bribe_failure": {"message": "The inspector is offended! They fine you heavily.", "effects": {"character_xp_gain": 3, "gold_change": -75, "reputation_loss": 10}}
+    }
+})
+
+event_weather_prediction = Event.from_dict({
+    "name": "Weather Prediction",
+    "description": "An old farmer claims tomorrow will bring terrible weather and suggests you prepare.",
+    "min_level": 1,
+    "dc_scaling_factor": 0.1,
+    "skill_check_options": [
+        {
+            "choice_text": "Trust their wisdom and prepare thoroughly.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "prepare_for_weather",
+            "failure_outcome_key": "prepare_for_weather"
+        },
+        {
+            "choice_text": "Check for signs yourself (SURVIVAL DC 12).",
+            "skill": "Survival",
+            "base_dc": 12,
+            "success_outcome_key": "check_signs_success",
+            "failure_outcome_key": "check_signs_failure"
+        },
+        {
+            "choice_text": "Ignore the warning.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "ignore_warning",
+            "failure_outcome_key": "ignore_warning"
+        }
+    ],
+    "outcomes": {
+        "prepare_for_weather": {"message": "You prepare well. When the storm hits, you're ready and even help neighbors!", "effects": {"character_xp_gain": 15, "reputation_gain": 3}},
+        "check_signs_success": {"message": "You confirm the signs - bad weather is coming! Your preparations save your goods.", "effects": {"character_xp_gain": 20}},
+        "check_signs_failure": {"message": "You can't read the signs clearly but decide to prepare anyway, just in case.", "effects": {"character_xp_gain": 8, "gold_change": -5}},
+        "ignore_warning": {"message": "The storm catches you unprepared. Some inventory gets damaged.", "effects": {"character_xp_gain": 2, "gold_change": -20}}
+    }
+})
+
+event_stray_cat = Event.from_dict({
+    "name": "Stray Cat Visitor",
+    "description": "A friendly stray cat has been hanging around your shop, and customers are starting to notice.",
+    "min_level": 1,
+    "dc_scaling_factor": 0.0,
+    "skill_check_options": [
+        {
+            "choice_text": "Adopt the cat as a shop mascot.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "adopt_cat",
+            "failure_outcome_key": "adopt_cat"
+        },
+        {
+            "choice_text": "Try to find its owner (INVESTIGATION DC 11).",
+            "skill": "Investigation",
+            "base_dc": 11,
+            "success_outcome_key": "find_owner_success",
+            "failure_outcome_key": "find_owner_failure"
+        },
+        {
+            "choice_text": "Shoo it away.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "shoo_away",
+            "failure_outcome_key": "shoo_away"
+        }
+    ],
+    "outcomes": {
+        "adopt_cat": {"message": "The cat becomes your shop mascot! Customers love it.", "effects": {"character_xp_gain": 15, "shop_buff": "mascot_popularity"}},
+        "find_owner_success": {"message": "You reunite the cat with a grateful elderly owner who rewards you.", "effects": {"character_xp_gain": 20, "gold_change": 15, "reputation_gain": 3}},
+        "find_owner_failure": {"message": "No owner found. The cat wanders off to find another shop.", "effects": {"character_xp_gain": 5}},
+        "shoo_away": {"message": "The cat leaves, but some customers seem disappointed by your coldness.", "effects": {"character_xp_gain": 1, "reputation_loss": 1}}
+    }
+})
+
+event_magical_mishap = Event.from_dict({
+    "name": "Magical Mishap",
+    "description": "A novice mage accidentally releases colorful sparks in your shop while browsing!",
+    "min_level": 2,
+    "dc_scaling_factor": 0.2,
+    "skill_check_options": [
+        {
+            "choice_text": "Try to contain the magical energy (ARCANA DC 13).",
+            "skill": "Arcana",
+            "base_dc": 13,
+            "success_outcome_key": "contain_magic_success",
+            "failure_outcome_key": "contain_magic_failure"
+        },
+        {
+            "choice_text": "Duck and cover!",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "duck_cover",
+            "failure_outcome_key": "duck_cover"
+        },
+        {
+            "choice_text": "Demand compensation for any damage (INTIMIDATION DC 12).",
+            "skill": "Intimidation",
+            "base_dc": 12,
+            "success_outcome_key": "demand_compensation_success",
+            "failure_outcome_key": "demand_compensation_failure"
+        }
+    ],
+    "outcomes": {
+        "contain_magic_success": {"message": "You expertly redirect the sparks into a harmless light show! The mage is impressed.", "effects": {"character_xp_gain": 25, "item_reward": {"name": "Spark Crystal", "quantity": 1, "description": "A small crystal that glows when shaken.", "base_value": 20, "item_type": "magical", "quality": "Uncommon"}}},
+        "contain_magic_failure": {"message": "The sparks singe some merchandise before fizzling out.", "effects": {"character_xp_gain": 8, "gold_change": -12}},
+        "duck_cover": {"message": "The sparks harmlessly dissipate. The embarrassed mage apologizes profusely.", "effects": {"character_xp_gain": 5, "gold_change": 5}},
+        "demand_compensation_success": {"message": "The intimidated mage quickly pays for damages and flees.", "effects": {"character_xp_gain": 15, "gold_change": 20}},
+        "demand_compensation_failure": {"message": "The mage gets defensive. 'It was an accident!' They storm out.", "effects": {"character_xp_gain": 3}}
+    }
+})
+
+event_treasure_hunter = Event.from_dict({
+    "name": "Treasure Hunter's Offer",
+    "description": "A grizzled treasure hunter offers to sell you a 'genuine' treasure map for 50 gold.",
+    "min_level": 3,
+    "dc_scaling_factor": 0.3,
+    "skill_check_options": [
+        {
+            "choice_text": "Examine the map's authenticity (INVESTIGATION DC 15).",
+            "skill": "Investigation",
+            "base_dc": 15,
+            "success_outcome_key": "examine_map_success",
+            "failure_outcome_key": "examine_map_failure"
+        },
+        {
+            "choice_text": "Bargain for a lower price (PERSUASION DC 14).",
+            "skill": "Persuasion",
+            "base_dc": 14,
+            "success_outcome_key": "bargain_success",
+            "failure_outcome_key": "bargain_failure"
+        },
+        {
+            "choice_text": "Decline the offer.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "decline_map",
+            "failure_outcome_key": "decline_map"
+        }
+    ],
+    "outcomes": {
+        "examine_map_success": {"message": "It's genuine! You buy it and later find a cache worth twice the price!", "effects": {"character_xp_gain": 35, "gold_change": 50}},
+        "examine_map_failure": {"message": "You can't tell if it's real. You buy it but find nothing at the marked spot.", "effects": {"character_xp_gain": 10, "gold_change": -50}},
+        "bargain_success": {"message": "You get the map for 25 gold. It leads to a small treasure!", "effects": {"character_xp_gain": 25, "gold_change": 15}},
+        "bargain_failure": {"message": "The hunter won't budge on price and leaves to find another buyer.", "effects": {"character_xp_gain": 5}},
+        "decline_map": {"message": "The treasure hunter shrugs and moves on.", "effects": {"character_xp_gain": 2}}
+    }
+})
+
+event_noble_visit = Event.from_dict({
+    "name": "Noble's Unexpected Visit",
+    "description": "A well-dressed noble enters your humble shop, looking around with interest.",
+    "min_level": 2,
+    "dc_scaling_factor": 0.25,
+    "skill_check_options": [
+        {
+            "choice_text": "Offer your finest goods with proper etiquette (PERSUASION DC 13).",
+            "skill": "Persuasion",
+            "base_dc": 13,
+            "success_outcome_key": "noble_etiquette_success",
+            "failure_outcome_key": "noble_etiquette_failure"
+        },
+        {
+            "choice_text": "Treat them like any other customer.",
+            "skill": None,
+            "base_dc": 0,
+            "success_outcome_key": "treat_normally",
+            "failure_outcome_key": "treat_normally"
+        },
+        {
+            "choice_text": "Try to impress with exaggerated claims (DECEPTION DC 14).",
+            "skill": "Deception",
+            "base_dc": 14,
+            "success_outcome_key": "exaggerate_success",
+            "failure_outcome_key": "exaggerate_failure"
+        }
+    ],
+    "outcomes": {
+        "noble_etiquette_success": {"message": "The noble is charmed by your courtesy and makes a substantial purchase!", "effects": {"character_xp_gain": 30, "gold_change": 75, "reputation_gain": 5}},
+        "noble_etiquette_failure": {"message": "Your attempts at formality come off as awkward. The noble browses politely and leaves.", "effects": {"character_xp_gain": 8}},
+        "treat_normally": {"message": "The noble appreciates your genuine approach and becomes a regular customer.", "effects": {"character_xp_gain": 20, "gold_change": 30}},
+        "exaggerate_success": {"message": "The noble believes your tales and spreads word of your 'legendary' goods.", "effects": {"character_xp_gain": 25, "reputation_gain": 3}},
+        "exaggerate_failure": {"message": "The noble sees through your boasting. 'How disappointing.'", "effects": {"character_xp_gain": 5, "reputation_loss": 4}}
+    }
+})
+
+GAME_EVENTS.extend([
+    event_street_performer,
+    event_lost_child,
+    event_rival_merchant,
+    event_mysterious_package,
+    event_recipe_exchange,
+    event_apprentice_request,
+    event_festival_preparation,
+    event_scholars_inquiry,
+    event_guild_inspector,
+    event_weather_prediction,
+    event_stray_cat,
+    event_magical_mishap,
+    event_treasure_hunter,
+    event_noble_visit
 ])
 
 
